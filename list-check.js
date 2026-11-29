@@ -121,8 +121,9 @@
   function renderPopulation(check) {
     $("lc-population").textContent = `${count(check.union.count)} names on at least one list · ${count(check.groups.shortlist.count)} on the Shortlist (two or more lists, positive equity) · ${count(check.union.on_all_three)} on all three`;
   }
-  function tile(key, value, unit, sub, flagged = false) {
-    const node = el("div", `lc-tile${flagged ? " flagged" : ""}`);
+  function tile(key, value, unit, sub, flagged = false, href = "") {
+    const node = el(href ? "a" : "div", `lc-tile${flagged ? " flagged" : ""}`);
+    if (href) node.href = href;
     node.appendChild(el("span", "k", key));
     const v = el("span", "v", value);
     if (unit) v.appendChild(el("small", "", ` ${unit}`));
@@ -134,27 +135,27 @@
     const big = largestTilt(check);
     tiles.push(big
       ? tile("1 · Shortlist’s largest sector", `${sectorName(big.sector)} ${pct(big.share)}`, "",
-        big.ratio !== null ? `${big.ratio.toFixed(1)}× its share of eligible stocks (${pct(big.base)})` : "Not among eligible stocks", tilted(big))
-      : tile("1 · Shortlist’s largest sector", "—", "", "No Shortlist this week"));
+        big.ratio !== null ? `${big.ratio.toFixed(1)}× its share of eligible stocks (${pct(big.base)})` : "Not among eligible stocks", tilted(big), "#lc-mix-title")
+      : tile("1 · Shortlist’s largest sector", "—", "", "No Shortlist this week", false, "#lc-mix-title"));
     if (check.trend.available) {
       const t = check.trend.counts;
       tiles.push(tile("2 · Uptrend on all 3 rules", count(t.shortlist.up), `of ${count(g.shortlist.count)} Shortlist`,
-        `Eligible stocks: ${pct(share(t.eligible.up, g.eligible.count))} · at the ${dayText(check.trend.signal_date)} close`));
-    } else tiles.push(tile("2 · Uptrend on all 3 rules", "—", "", "The trend file for this week is not available"));
+        `Eligible stocks: ${pct(share(t.eligible.up, g.eligible.count))} · at the ${dayText(check.trend.signal_date)} close`, false, "#lc-trend-title"));
+    } else tiles.push(tile("2 · Uptrend on all 3 rules", "—", "", "The trend file for this week is not available", false, "#lc-trend-title"));
     if (check.changes.available) {
       const c = check.changes.lists;
       const changed = c.shortlist.previous_version && c.shortlist.previous_version !== c.shortlist.version;
       const others = ["strength", "growth", "undervalued"].map((k) => `${groupLabel(k)} ${count(c[k].kept)} of ${count(c[k].previous)}`).join(" · ");
       tiles.push(tile(`3 · Kept since ${monthName(check.changes.previous_as_of).slice(0, 3)} month-end`, count(c.shortlist.kept),
         `of ${count(c.shortlist.previous)} Shortlist`,
-        changed ? `Shortlist method changed: ${c.shortlist.previous_version} → ${c.shortlist.version} · ${others}` : others, changed));
-    } else tiles.push(tile("3 · Kept since the last month-end", "—", "", "No earlier month-end freeze on file"));
+        changed ? `Shortlist method changed: ${c.shortlist.previous_version} → ${c.shortlist.version} · ${others}` : others, changed, "#lc-change-title"));
+    } else tiles.push(tile("3 · Kept since the last month-end", "—", "", "No earlier month-end freeze on file", false, "#lc-change-title"));
     const r = check.results;
     if (r.available && r.after) {
       tiles.push(tile(`4 · Report right after ${dayText(check.decision_date)}`, count(r.counts.shortlist.after),
         `of ${count(g.shortlist.count)} Shortlist`,
-        `Results ${spanText(r.after.from, r.after.to)}; ${count(r.counts.top10.after)} of the top ${count(g.top10.count)} · calendar of ${dayText(r.calendar_built_at)}`));
-    } else tiles.push(tile(`4 · Report right after ${dayText(check.decision_date)}`, "—", "", "No results dates for that window yet"));
+        `Results ${spanText(r.after.from, r.after.to)}; ${count(r.counts.top10.after)} of the top ${count(g.top10.count)} · calendar of ${dayText(r.calendar_built_at)}`, false, "#lc-results-title"));
+    } else tiles.push(tile(`4 · Report right after ${dayText(check.decision_date)}`, "—", "", "No results dates for that window yet", false, "#lc-results-title"));
     $("lc-tiles").replaceChildren(...tiles);
   }
 
@@ -225,11 +226,13 @@
   }
   function renderChanges(check) {
     const ch = check.changes;
-    const table = $("lc-change-table"), top = $("lc-top"), note = $("lc-change-note");
+    const table = $("lc-change-table"), top = $("lc-top"), sw = $("lc-top-switch"), note = $("lc-change-note");
     if (!ch.available) {
       $("lc-change-title").textContent = "3 · What changed since the last month-end";
       $("lc-change-copy").textContent = "Membership against the last month-end freeze, the last decision snapshot.";
       table.hidden = true;
+      sw.hidden = true;
+      sw.replaceChildren();
       top.replaceChildren();
       note.textContent = `Not available this week: ${ch.reason}.`;
       return;
@@ -255,28 +258,88 @@
       return tr;
     }));
     const t = ch.top10, size = check.groups.top10.count;
-    const heading = el("div", "lc-top-head", `Shortlist top ${size}: ${t.kept.length} of ${size} the same`);
-    if (t.previous_version !== t.version) heading.appendChild(el("span", "lc-flag", "not like for like"));
-    const line = (label, symbols, cls) => {
+    const fullNames = ch.names && ch.names.shortlist;
+    const fullCount = check.groups.shortlist.count;
+    const line = (label, items, cls, limit = 0) => {
       const row = el("div", "lc-top-line");
-      row.appendChild(el("span", "lc-top-label", label));
-      if (!symbols.length) row.appendChild(el("span", "lc-top-none", "none"));
-      for (const symbol of symbols) row.appendChild(tickerLink(symbol, cls));
+      const draw = (showAll) => {
+        row.replaceChildren(el("span", "lc-top-label", label));
+        if (!items.length) { row.appendChild(el("span", "lc-top-none", "none")); return; }
+        const shown = limit && !showAll ? items.slice(0, limit) : items;
+        for (const item of shown) {
+          if (Array.isArray(item)) {
+            const link = tickerLink(item[0], cls);
+            link.textContent = `${item[0]} #${item[1]}`;
+            link.title = `${item[0]} (was Shortlist #${item[1]} on ${dayText(ch.previous_as_of)})`;
+            row.appendChild(link);
+          } else {
+            row.appendChild(tickerLink(item, cls));
+          }
+        }
+        if (limit && !showAll && items.length > limit) {
+          const more = el("button", "lc-expand", `+ ${items.length - limit} more`);
+          more.type = "button";
+          if (typeof more.addEventListener === "function") more.addEventListener("click", () => draw(true));
+          row.appendChild(more);
+        }
+      };
+      draw(false);
       return row;
     };
-    top.replaceChildren(heading, line("Kept", t.kept, ""), line("In", t.added, "in"), line("Out", t.dropped, "out"));
+    const renderScope = (scope) => {
+      if (scope === "all" && fullNames) {
+        const addedSet = new Set(fullNames.added || []);
+        const kept = (check.shortlist || []).filter((s) => !addedSet.has(s));
+        const slRow = ch.lists.shortlist;
+        const heading = el("div", "lc-top-head", `All Shortlist (${fullCount}): ${slRow.kept} of ${slRow.previous} kept`);
+        if (slRow.previous_version !== slRow.version) heading.appendChild(el("span", "lc-flag", "method changed"));
+        top.replaceChildren(
+          heading,
+          line("Kept", kept, "", 16),
+          line("In", fullNames.added || [], "in", 16),
+          line("Out", fullNames.dropped || [], "out", 14),
+        );
+      } else {
+        const heading = el("div", "lc-top-head", `Shortlist top ${size}: ${t.kept.length} of ${size} the same`);
+        if (t.previous_version !== t.version) heading.appendChild(el("span", "lc-flag", "not like for like"));
+        top.replaceChildren(heading, line("Kept", t.kept, ""), line("In", t.added, "in"), line("Out", t.dropped, "out"));
+      }
+      for (const btn of sw.children) {
+        const on = btn.dataset && btn.dataset.scope === scope;
+        btn.setAttribute("aria-pressed", String(on));
+      }
+    };
+    if (fullNames && fullCount > size) {
+      sw.hidden = false;
+      const mkBtn = (scope, label, active) => {
+        const b = el("button", "lc-seg-btn", label);
+        b.type = "button";
+        if (!b.dataset) b.dataset = {};
+        b.dataset.scope = scope;
+        b.setAttribute("aria-pressed", String(active));
+        if (typeof b.addEventListener === "function") b.addEventListener("click", () => renderScope(scope));
+        return b;
+      };
+      sw.replaceChildren(mkBtn("top10", `Top ${size}`, true), mkBtn("all", `All Shortlist (${fullCount})`, false));
+    } else {
+      sw.hidden = true;
+      sw.replaceChildren();
+    }
+    renderScope("top10");
     note.textContent = changed.length
       ? `Method changed between the two dates (${changed.join("; ")}): memberships compare, ranks and the first ${size} are not like for like.`
       : `The same methods on both dates.`;
   }
 
   function renderResults(check) {
-    const r = check.results, target = $("lc-results"), legend = $("lc-results-legend");
+    const r = check.results, target = $("lc-results"), legend = $("lc-results-legend"), names = $("lc-results-names");
     $("lc-results-copy").textContent = check.is_decision_freeze
       ? "When list names report, against this month-end snapshot."
       : `When list names report, against the ${weekdayText(check.decision_date)} month-end snapshot.`;
     if (!r.available) {
       legend.replaceChildren();
+      names.hidden = true;
+      names.replaceChildren();
       $("lc-results-note").textContent = "";
       unavailable(target, r.reason);
       return;
@@ -296,6 +359,32 @@
       const parts = RESULT_PARTS.map(([k, cls]) => ({ n: c[k], label: labels[k] || k, cls, text: String(c[k]), min: 0.1 }));
       return barRow(key, total, parts, `${groupLabel(key)}: ${c.before} up to the snapshot, ${c.after} right after, ${c.later} later or no date`);
     }));
+    const listAfter = Array.isArray(r.shortlist_after) ? r.shortlist_after : [];
+    if (r.after && listAfter.length) {
+      names.hidden = false;
+      const drawAfter = (showAll) => {
+        const limit = 12;
+        const shown = showAll ? listAfter : listAfter.slice(0, limit);
+        const nodes = [el("span", "lc-res-label", `Shortlist reporting ${spanText(r.after.from, r.after.to)}:`)];
+        for (const item of shown) {
+          const link = tickerLink(item.symbol, item.top10 ? "lc-res-chip top10" : "lc-res-chip");
+          link.textContent = `${item.symbol} · ${dayText(item.date)}${item.top10 ? " · Top 10" : ""}`;
+          link.title = `${item.symbol} expected ${weekdayText(item.date)}${item.top10 ? " (Shortlist top 10)" : ""}`;
+          nodes.push(link);
+        }
+        if (!showAll && listAfter.length > limit) {
+          const more = el("button", "lc-expand", `+ ${listAfter.length - limit} more`);
+          more.type = "button";
+          if (typeof more.addEventListener === "function") more.addEventListener("click", () => drawAfter(true));
+          nodes.push(more);
+        }
+        names.replaceChildren(...nodes);
+      };
+      drawAfter(false);
+    } else {
+      names.hidden = true;
+      names.replaceChildren();
+    }
     const notes = [`Yahoo’s dates as of ${weekdayText(r.calendar_built_at)}, refreshed Tuesday and Friday; a date can move until the company confirms it.`];
     const full = new Date(utc(check.decision_date).getTime() + r.after_days * 864e5).toISOString().slice(0, 10);
     if (r.freeze_capture) notes.push(`Dates up to ${dayText(r.freeze_capture.to)} come from the calendar saved on ${weekdayText(r.freeze_capture.retrieved)}.`);
