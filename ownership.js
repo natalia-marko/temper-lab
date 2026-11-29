@@ -314,9 +314,9 @@ const isNew13DOrMentions = (c) => (c.stakes || []).some((s) => s.kind === "13D" 
 const LENSES = {
   all: [
     { key: "checks3", label: "3/3 buy checks", test: (c) => inView(c, "buy") && evidence(c) === 3 },
-    { key: "below_paid", label: "Below insider price", test: isBelowPaid },
     { key: "sell_clusters", label: "Officer sell clusters", warn: true, test: (c) => ((c.flags || {}).officers_sold_without_plan || 0) >= 2 },
-    { key: "light_buys", label: "Lightly shorted buys", test: (c) => inView(c, "buy") && (c.short || {}).rank === "lightly" },
+    { key: "light_short", label: "Lightly shorted", test: (c) => (c.short || {}).rank === "lightly" },
+    { key: "heavy_short", label: "Heavily shorted", warn: true, test: (c) => (c.short || {}).rank === "heavily" },
   ],
   buy: [
     { key: "checks3", label: "3/3 checks", test: (c) => evidence(c) === 3 },
@@ -868,8 +868,14 @@ function render() {
     const on = b.dataset.sort === state.sort;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
-    if (b.dataset.sort === "evidence") b.disabled = state.view !== "buy";
-    if (b.dataset.sort === "vspaid") b.disabled = state.view === "stakes" || state.view === "other";
+    if (b.dataset.sort === "evidence") {
+      b.disabled = state.view !== "buy";
+      if (b.disabled) b.removeAttribute("title"); else b.title = "Sort by buy checks met, 3 to 0";
+    }
+    if (b.dataset.sort === "vspaid") {
+      b.disabled = state.view === "stakes" || state.view === "other";
+      if (b.disabled) b.removeAttribute("title"); else b.title = "Sort by latest close vs insiders' average price";
+    }
   }
   updateTableNote(view.key);
   const scope = state.eligible ? data.universe.eligible : data.universe.issuers;
