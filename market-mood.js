@@ -116,7 +116,8 @@ function formatIndexAverage(status) {
   return base;
 }
 
-const moodState = { mood: null, period: 63, observer: null };
+// index: which fund's card the Overview shows (QQQ by default; SPY on request).
+const moodState = { mood: null, period: 63, index: 'qqq', observer: null };
 const RETURN_BANDS = [
   { label: 'Below −40%', max: -0.4 }, { label: '−40% to −20%', max: -0.2 },
   { label: '−20% to −10%', max: -0.1 }, { label: '−10% to 0%', max: 0 },
@@ -618,6 +619,28 @@ function renderRegimeCharts() {
   for (const spec of VOL_INDICES) renderRegimeCard(spec);
 }
 
+// One index card at a time. Both stay filled, so the switch never shows a stale card;
+// the shown one is re-drawn after it is unhidden so the chart takes the card's width.
+function showIndex(series) {
+  const chosen = VOL_INDICES.some(spec => spec.series === series) ? series : 'qqq';
+  moodState.index = chosen;
+  for (const spec of VOL_INDICES) {
+    const card = $(`index-${spec.series}`);
+    if (card) card.hidden = spec.series !== chosen;
+  }
+  document.querySelectorAll('[data-index]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.index === chosen)));
+  const spec = VOL_INDICES.find(item => item.series === chosen);
+  if (moodState.mood && spec) renderRegimeCard(spec);
+}
+
+function bindIndexSwitch() {
+  document.querySelectorAll('[data-index]').forEach(button => {
+    if (button.dataset.bound === 'true') return;
+    button.addEventListener('click', () => showIndex(button.dataset.index));
+    button.dataset.bound = 'true';
+  });
+}
+
 function renderStockHistogram(mood, period) {
   const target = $('stock-histogram'), legend = $('hist-legend');
   if (!target) return;
@@ -826,6 +849,7 @@ function renderMarketDesk() {
   const breakdown = marketBreakdown(mood.market_details, period);
   const listBreakdown = marketBreakdown(mood.market_details, period, true);
   renderRegimeCharts();
+  showIndex(moodState.index);
   renderStockHistogram(mood, period);
   renderSectors(breakdown);
   renderDistribution(breakdown, listBreakdown);
@@ -852,7 +876,7 @@ function bindMarketDesk() {
         renderStockHistogram(moodState.mood, moodState.period);
       }
     });
-    moodState.observer.observe($('spy-chart'));
+    moodState.observer.observe(document.querySelector('.regime-pair') || $('qqq-chart'));
   }
 }
 
@@ -897,6 +921,7 @@ function render(mood) {
   $("mood-content").hidden = false;
   renderMarketDesk();
   bindMarketDesk();
+  bindIndexSwitch();
 }
 
 async function loadMood() {

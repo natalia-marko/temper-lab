@@ -1223,7 +1223,7 @@ function headerBox(c) {
   if (c.research) {
     for (const m of c.research.moves) chips.append(el("span", "tk-chip", m.note ? `${m.label} · ${m.note}` : m.label));
   }
-  if (c.eligible) chips.append(link(`Open ${c.symbol} in Research →`, `./?q=${encodeURIComponent(c.symbol)}`));
+  if (c.eligible) chips.append(link(`Open ${c.symbol} in Research Lab →`, `./?q=${encodeURIComponent(c.symbol)}`));
   const sec = secUrl(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(c.cik || c.filer || c.symbol)}&owner=include&count=40`);
   if (sec) chips.append(link("SEC filings ↗", sec, true));
   chips.append(shareButton(c));

@@ -1335,7 +1335,7 @@ function openDetail(company, view) {
   }
   const links = el("div", "os-d-links");
   if (company.eligible) {
-    const r = el("a", "os-button primary", `Open ${company.symbol} in Research →`);
+    const r = el("a", "os-button primary", `Open ${company.symbol} in Research Lab →`);
     r.href = `./?q=${encodeURIComponent(company.symbol)}`;
     links.append(r);
   }

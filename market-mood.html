@@ -7,7 +7,7 @@
     <title>Temper Lab — Market mood</title>
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./market-mood.css?v=24e1a72aea16" />
+    <link rel="stylesheet" href="./market-mood.css?v=ae17b8598c7f" />
     <link rel="stylesheet" href="./earnings-ahead.css?v=e478b0f95ec5" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
   </head>
@@ -18,7 +18,7 @@
         <p class="aside-note">Read-only weekly snapshot. Tape weather, observed at the Friday close.</p>
         <nav class="site-nav" aria-label="Temper Lab pages">
           <a class="on" href="./market-mood.html" aria-current="page">Market mood</a>
-          <a href="./">Research</a>
+          <a href="./">Research Lab</a>
           <a href="./screener-tests.html">Screener tests</a>
           <a href="./ticker.html">Ticker</a>
           <a href="./analyst-ratings.html">Analyst ratings</a>
@@ -42,7 +42,7 @@
 <button type="button" id="show-tape" class="on" role="tab" aria-selected="true" aria-controls="tape-panel">Overview</button>
 <button type="button" id="show-lists" role="tab" aria-selected="false" aria-controls="lists-panel">List check</button>
 </div>
-<div class="desk-controls"><span>Return window, both tabs</span><div class="period-buttons" role="group" aria-label="Return window"><button type="button" data-period="63" aria-pressed="true">3 months <small>63 sessions</small></button><button type="button" data-period="252" aria-pressed="false">12 months <small>252 sessions</small></button></div></div>
+<div class="desk-controls"><span>Return window, both tabs</span><div class="period-buttons" role="group" aria-label="Return window"><button type="button" data-period="63" aria-pressed="true" title="63 sessions">3 mo</button><button type="button" data-period="252" aria-pressed="false" title="252 sessions">12 mo</button></div></div>
 </div>
 <div id="tape-panel" role="tabpanel" aria-labelledby="show-tape">
 <div class="desk-hero">
@@ -50,19 +50,20 @@
 <div class="regime-legend" aria-hidden="true"><span><i class="leg-wash"></i>Vol top-10% stress days</span><span><i class="leg-dash"></i>200-day avg</span><span><i class="leg-cone"></i>30d implied cone</span></div>
 </div>
 <div class="regime-pair" aria-label="Index price, trend and volatility">
-<section class="desk-panel rc-card" aria-labelledby="spy-title">
-<div class="rc-head"><h3 id="spy-title"><i class="rc-swatch series-spy" aria-hidden="true"></i>S&amp;P 500 · SPY</h3><p class="rc-price"><span id="spy-close" class="rc-px">—</span><strong id="fig-spy">—</strong></p></div>
-<div class="rc-sub"><span id="spy-sma" class="rc-sma"></span><span id="vix-range" class="rc-cone-text"></span></div>
-<div id="spy-chart" class="index-chart rc-chart"></div>
-<p id="spy-readout" class="chart-readout" aria-live="off"></p>
-<div id="vix-gauge" class="vol-gauge" aria-label="VIX level against its 3-year reference"></div>
-</section>
-<section class="desk-panel rc-card" aria-labelledby="qqq-title">
+<div class="index-switch period-buttons" role="group" aria-label="Index shown"><button type="button" data-index="qqq" aria-pressed="true">Nasdaq-100 · QQQ</button><button type="button" data-index="spy" aria-pressed="false">S&amp;P 500 · SPY</button></div>
+<section id="index-qqq" class="desk-panel rc-card" aria-labelledby="qqq-title">
 <div class="rc-head"><h3 id="qqq-title"><i class="rc-swatch series-qqq" aria-hidden="true"></i>Nasdaq-100 · QQQ</h3><p class="rc-price"><span id="qqq-close" class="rc-px">—</span><strong id="fig-qqq">—</strong></p></div>
 <div class="rc-sub"><span id="qqq-sma" class="rc-sma"></span><span id="vxn-range" class="rc-cone-text"></span></div>
 <div id="qqq-chart" class="index-chart rc-chart"></div>
 <p id="qqq-readout" class="chart-readout" aria-live="off"></p>
 <div id="vxn-gauge" class="vol-gauge" aria-label="VXN level against its 3-year reference"></div>
+</section>
+<section id="index-spy" class="desk-panel rc-card" aria-labelledby="spy-title" hidden>
+<div class="rc-head"><h3 id="spy-title"><i class="rc-swatch series-spy" aria-hidden="true"></i>S&amp;P 500 · SPY</h3><p class="rc-price"><span id="spy-close" class="rc-px">—</span><strong id="fig-spy">—</strong></p></div>
+<div class="rc-sub"><span id="spy-sma" class="rc-sma"></span><span id="vix-range" class="rc-cone-text"></span></div>
+<div id="spy-chart" class="index-chart rc-chart"></div>
+<p id="spy-readout" class="chart-readout" aria-live="off"></p>
+<div id="vix-gauge" class="vol-gauge" aria-label="VIX level against its 3-year reference"></div>
 </section>
 </div>
 <div class="hood-grid">
@@ -91,7 +92,7 @@
 </div>
 <div id="lists-panel" role="tabpanel" aria-labelledby="show-lists" hidden>
 <section class="list-check" aria-labelledby="list-check-title">
-<div class="lc-intro"><div class="eyebrow" data-note>BEFORE THE MONTH-END DECISION</div><h2 id="list-check-title">What the lists hold</h2><p data-note>Four checks on this week’s Hot tape, Growth, Cheap and Shortlist: what they are made of, whether their names still trend, how much they changed since the last month-end, and when they report. Descriptions, not forecasts; the names themselves are on <a href="./">Research</a>.</p><p id="lc-dates" class="lc-dates" data-note></p><p id="lc-population" class="lc-dates" data-note></p></div>
+<div class="lc-intro"><div class="eyebrow" data-note>BEFORE THE MONTH-END DECISION</div><h2 id="list-check-title">What the lists hold</h2><p data-note>Four checks on this week’s Hot tape, Growth, Cheap and Shortlist: what they are made of, whether their names still trend, how much they changed since the last month-end, and when they report. Descriptions, not forecasts; the names themselves are on <a href="./">Research Lab</a>.</p><p id="lc-dates" class="lc-dates" data-note></p><p id="lc-population" class="lc-dates" data-note></p></div>
 <p id="lc-status" class="mood-status" role="status">Loading the List check…</p>
 <div id="lc-body" hidden>
 <div id="lc-tiles" class="lc-tiles" aria-label="Summary"></div>
@@ -107,7 +108,7 @@
 <div><h4 id="distribution-title">How stock returns were spread</h4><div id="distribution-cohorts" class="comparison-legend"></div><div id="distribution-scale" class="distribution-scale" aria-hidden="true"></div><div id="return-distribution"></div><p id="distribution-caption" class="lc-note"></p></div>
 </div></section>
 <details class="lc-card lc-forward-box"><summary><span id="lc-forward-title">Forward tests</span> <span id="lc-forward-next" class="lc-q"></span></summary><p class="lc-q">What is being recorded, and when it can first be read. Interim returns are not shown: each test is read at its pre-registered horizon.</p><div id="lc-forward" class="lc-status-list"></div></details>
-<p class="lc-foot">All <span id="lc-research-count">—</span> Shortlist names with their scores are on <a href="./">Research</a>; analysts’ view of each list is on <a href="./analyst-ratings.html">Analyst ratings</a>.</p>
+<p class="lc-foot">All <span id="lc-research-count">—</span> Shortlist names with their scores are on <a href="./">Research Lab</a>; analysts’ view of each list is on <a href="./analyst-ratings.html">Analyst ratings</a>.</p>
 </div>
 </section>
 </div>
@@ -116,9 +117,9 @@
 <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
     </div>
-    <script src="./watchlist.js?v=b8bdfa5ad42a"></script>
+    <script src="./watchlist.js?v=b51a0f782ae3"></script>
     <script src="./sectors.js?v=110a6e79c5f8"></script>
-    <script src="./market-mood.js?v=bd87c9deeb1b"></script>
+    <script src="./market-mood.js?v=b065a467f4ce"></script>
     <script src="./list-check.js?v=9925f2b1dfb6"></script>
     <script src="./earnings-ahead.js?v=037760a7e7e4"></script>
     <script src="./navigation.js?v=e34b9867f2ab"></script>

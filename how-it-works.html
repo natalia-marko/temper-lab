@@ -16,7 +16,7 @@
         <p class="aside-note">Read-only weekly snapshot. How the data is built and when to use it.</p>
         <nav class="site-nav" aria-label="Temper Lab pages">
           <a href="./market-mood.html">Market mood</a>
-          <a href="./">Research</a>
+          <a href="./">Research Lab</a>
           <a href="./screener-tests.html">Screener tests</a>
           <a href="./ticker.html">Ticker</a>
           <a href="./analyst-ratings.html">Analyst ratings</a>
@@ -54,7 +54,7 @@
               <thead><tr><th scope="col">Page</th><th scope="col">What it helps you check</th></tr></thead>
               <tbody>
                 <tr><th scope="row"><a href="./market-mood.html">Market mood</a></th><td>Overall market direction, volatility context, and how the current lists line up across sectors and trends.</td></tr>
-                <tr class="how-key"><th scope="row"><a href="./">Research</a></th><td>The main screening lists for large, liquid US stocks: <strong>Shortlist</strong> (combining momentum, profitability, and valuation), <strong>Growth</strong> (profitable fast-growing companies), and <strong>Cheap</strong> (operating earnings relative to enterprise value).</td></tr>
+                <tr class="how-key"><th scope="row"><a href="./">Research Lab</a></th><td>The main screening lists for large, liquid US stocks: <strong>Shortlist</strong> (combining momentum, profitability, and valuation), <strong>Growth</strong> (profitable fast-growing companies), and <strong>Cheap</strong> (operating earnings relative to enterprise value).</td></tr>
                 <tr><th scope="row"><a href="./screener-tests.html">Screener tests</a></th><td>Public forward tracking of the screener rules over 6- and 12-month windows alongside benchmark comparisons.</td></tr>
                 <tr><th scope="row"><a href="./ticker.html">Ticker</a></th><td>A single-company research sheet combining price history, financial quality checks, institutional fund holdings, and recent filings.</td></tr>
                 <tr><th scope="row"><a href="./analyst-ratings.html">Analyst ratings</a></th><td>Consensus analyst ratings and price targets for companies on the current screening lists.</td></tr>
@@ -115,7 +115,7 @@
               <tbody>
                 <tr><th scope="row">Data</th><td>As each source publishes</td><td>Prices and SEC filings every Saturday. Insider and 5%+ holder filings, results dates and short interest every Tuesday and Friday. Fund holdings (13F) once a quarter.</td></tr>
                 <tr><th scope="row">Snapshot</th><td>Every Saturday, from Friday's close</td><td>One data date for the whole site, shown at the top of each page. Nothing is computed while you browse.</td></tr>
-                <tr class="how-key"><th scope="row">Decide</th><td>Once a month</td><td>Review Research and the trend colour after each month's last close, then plan to hold 6–12 months — the horizon every test used.</td></tr>
+                <tr class="how-key"><th scope="row">Decide</th><td>Once a month</td><td>Review Research Lab and the trend colour after each month's last close, then plan to hold 6–12 months — the horizon every test used.</td></tr>
                 <tr><th scope="row">Watch</th><td>Weekly, or twice a week</td><td>Market mood, Insights, Ticker facts, next results and short interest: news that can change a view between reviews.</td></tr>
                 <tr><th scope="row">Validate</th><td>When a question comes up</td><td>A rule reaches the site only after a test written down before it was run. Untested numbers are labelled as context.</td></tr>
               </tbody>
@@ -145,7 +145,7 @@
           <section class="surface how-section" aria-labelledby="how-use">
             <h2 id="how-use">How to use it</h2>
             <ul class="how-list">
-              <li><strong>Once a month</strong>, after the month's last close, start with Market mood's List check: what the lists are made of by sector, how many still trend, what changed since the last month-end, and who reports in the two weeks after. Then open Research. The Shortlist is the review queue: non-financial companies on two or more of Growth, Cheap and Hot tape, with positive shareholders' equity and all three pillars measured, ordered by the average of three market-wide percentiles (price strength, five-measure profitability, and operating income / EV; at most three per sector in the first ten). A click shows the one-year price shape against QQQ; the Ticker page states both returns in dollars and percent, adds a 12-month / 3-month chart with SEC filing markers and a 21-day Insights box, and copies a one-page report. Read that page, decide, and plan to hold 6–12 months.</li>
+              <li><strong>Once a month</strong>, after the month's last close, start with Market mood's List check: what the lists are made of by sector, how many still trend, what changed since the last month-end, and who reports in the two weeks after. Then open Research Lab. The Shortlist is the review queue: non-financial companies on two or more of Growth, Cheap and Hot tape, with positive shareholders' equity and all three pillars measured, ordered by the average of three market-wide percentiles (price strength, five-measure profitability, and operating income / EV; at most three per sector in the first ten). A click shows the one-year price shape against QQQ; the Ticker page states both returns in dollars and percent, adds a 12-month / 3-month chart with SEC filing markers and a 21-day Insights box, and copies a one-page report. Read that page, decide, and plan to hold 6–12 months.</li>
               <li><strong>Between reviews</strong>, do not act on weekly reshuffles. A name entering or leaving the Shortlist's first ten for a week or two is usually noise: in a 2022–26 replay, half of all stays lasted two weeks or less.</li>
               <li><strong>Every week</strong>, scan for news that changes a view: Insights (insider and 5%+ holder filings), next results dates, Market mood, and the Watchlist Timing tab (50/200-day averages and cross dates, with RSI and MACD as context).</li>
               <li><strong>The trend colour</strong> changes once a month. In our test a change between month-ends did not predict returns; the month-end state did.</li>
@@ -156,10 +156,10 @@
             <h2 id="how-built">How the data is built</h2>
             <ul class="how-list">
               <li><strong>Universe:</strong> US-listed common stocks. A company counts as liquid with a market value of at least $1B, average daily trading of at least $10M over 63 sessions, a price of at least $5, a fresh SEC filing within 180 days (period within 300 days), and an SEC share count no more than 400 days old.</li>
-              <li><strong>Lists:</strong> <strong>Growth</strong> ranks profitable non-financial companies whose quarterly revenue is up at least 20% on a year earlier, from at least $50M, on five profitability measures (return on equity, return on assets, and operating income, cash flow and gross profit to assets). <strong>Cheap</strong> ranks non-financial companies with positive operating income on operating income to enterprise value (including verified debt-free sheets whose noncurrent liabilities reconcile to explicit non-debt items). <strong>Hot tape</strong> ranks liquid stocks with a full year of prices on their 3-month return (60%) and 12-month return (40%), the latest month included; the list is the top 10%, at most 150 names. It is an ingredient of the Shortlist and has no tab of its own on Research. On the <strong>Shortlist</strong>, financials, insurers, consumer lenders, and REITs are excluded, and all three pillars must be measured (missing pillars are excluded rather than imputed at 50), while a non-financial operating loss scores 0 on operating income / EV.</li>
+              <li><strong>Lists:</strong> <strong>Growth</strong> ranks profitable non-financial companies whose quarterly revenue is up at least 20% on a year earlier, from at least $50M, on five profitability measures (return on equity, return on assets, and operating income, cash flow and gross profit to assets). <strong>Cheap</strong> ranks non-financial companies with positive operating income on operating income to enterprise value (including verified debt-free sheets whose noncurrent liabilities reconcile to explicit non-debt items). <strong>Hot tape</strong> ranks liquid stocks with a full year of prices on their 3-month return (60%) and 12-month return (40%), the latest month included; the list is the top 10%, at most 150 names. It is an ingredient of the Shortlist and has no tab of its own on Research Lab. On the <strong>Shortlist</strong>, financials, insurers, consumer lenders, and REITs are excluded, and all three pillars must be measured (missing pillars are excluded rather than imputed at 50), while a non-financial operating loss scores 0 on operating income / EV.</li>
               <li><strong>Prices:</strong> Yahoo daily closes, adjusted for splits and dividends.</li>
               <li><strong>Company numbers:</strong> SEC filings (XBRL company facts), each used only from the day it was filed — point in time, never back-dated. Twelve-month figures add up four quarters.</li>
-              <li><strong>If a week's SEC download is incomplete,</strong> the companies it missed keep the filings saved earlier, and the Research page says so.</li>
+              <li><strong>If a week's SEC download is incomplete,</strong> the companies it missed keep the filings saved earlier, and the Research Lab page says so.</li>
               <li><strong>Limits:</strong> the price history holds companies that are listed today, so past tests miss companies that disappeared. Results are before costs.</li>
             </ul>
           </section>
@@ -180,7 +180,7 @@
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
     </div>
-    <script src="./watchlist.js?v=b8bdfa5ad42a"></script>
+    <script src="./watchlist.js?v=b51a0f782ae3"></script>
     <script src="./navigation.js?v=e34b9867f2ab"></script>
     <script src="./how-it-works.js?v=49c701baefd7"></script>
   </body>
