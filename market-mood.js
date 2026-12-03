@@ -18,6 +18,16 @@ function weekdayDay(iso) {
   }).replace(",", "");
 }
 
+function weekdayShort(iso) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", {
+    weekday: "short", day: "numeric", month: "short", timeZone: "UTC",
+  }).replace(",", "");
+}
+
+function weekdayLong(iso) {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" });
+}
+
 function percent(value, digits = 1) {
   if (!Number.isFinite(value)) return "—";
   return `${value > 0 ? "+" : ""}${(value * 100).toFixed(digits)}%`;
@@ -35,14 +45,14 @@ function levelPercent(value) {
   return Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "—";
 }
 
+// A share as a whole percent: 0.4229 -> "42%".
+function whole(value) {
+  return Number.isFinite(value) ? `${Math.round(value * 100)}%` : "—";
+}
+
 // VIX and VXN are annualised; one standard deviation over about a month is the index / sqrt(12).
 function monthRange(close) {
   return Number.isFinite(close) && close > 0 ? Math.round(close / Math.sqrt(12)) : null;
-}
-
-function volPoints(value) {
-  if (!Number.isFinite(value)) return "—";
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)} pts`;
 }
 
 function appendText(parent, tag, value, className) {
@@ -51,22 +61,6 @@ function appendText(parent, tag, value, className) {
   if (className) element.className = className;
   parent.appendChild(element);
   return element;
-}
-
-function breadthYear(breadth) {
-  if (!breadth || !Number.isFinite(breadth.up_252)) return "";
-  const medianVal = Number.isFinite(breadth.median_252) ? ` · median ${percent(breadth.median_252)}` : "";
-  return `252 sessions: ${(breadth.up_252 * 100).toFixed(0)}% up${medianVal}`;
-}
-
-function indexSpread(indices) {
-  const spy = indices?.SPY?.return_63;
-  const qqq = indices?.QQQ?.return_63;
-  if (!Number.isFinite(spy) || !Number.isFinite(qqq)) return "";
-  const gap = (spy - qqq) * 100;
-  if (Math.abs(gap) < 0.05) return "SPY and QQQ moved together over 63 sessions.";
-  const behind = gap > 0 ? "QQQ is behind SPY" : "SPY is behind QQQ";
-  return `${behind} by ${Math.abs(gap).toFixed(1)} pp over 63 sessions.`;
 }
 
 function indexAverageStatus(details, symbol) {
@@ -116,8 +110,10 @@ function formatIndexAverage(status) {
   return base;
 }
 
-// index: which fund's card the Overview shows (QQQ by default; SPY on request).
-const moodState = { mood: null, period: 63, index: 'qqq', observer: null };
+// index: which fund the weather strip shows (QQQ by default; SPY on request).
+// view: what the market map highlights (the Shortlist by default).
+const moodState = { mood: null, period: 63, index: 'qqq', view: 'shortlist', observer: null };
+const WINDOW_LABEL = { 63: '3 months', 252: '12 months' };
 const RETURN_BANDS = [
   { label: 'Below −40%', max: -0.4 }, { label: '−40% to −20%', max: -0.2 },
   { label: '−20% to −10%', max: -0.1 }, { label: '−10% to 0%', max: 0 },
@@ -153,44 +149,6 @@ function marketBreakdown(details, period, onLists = false) {
   })).sort((a, b) => b.median - a.median || a.label.localeCompare(b.label));
   return { bins, sectors, count: rows.length, median: median(values),
     up: rows.length ? values.filter(value => value > 0).length / rows.length : null };
-}
-
-function stockHistogram(details, period) {
-  const rows = (details?.stock_returns || []).filter(row =>
-    Number.isFinite(row.return_63) && Number.isFinite(row.return_252));
-  const min = period === 63 ? -0.45 : -0.60;
-  const max = period === 63 ? 0.45 : 1.00;
-  const step = period === 63 ? 0.05 : 0.10;
-  const ticks = period === 63 ? [-0.40, -0.20, 0, 0.20, 0.40] : [-0.50, -0.20, 0, 0.30, 0.60, 0.90];
-  const countBins = Math.round((max - min) / step);
-  const bins = Array.from({ length: countBins }, (_, i) => ({
-    lo: Number((min + i * step).toFixed(6)),
-    hi: Number((min + (i + 1) * step).toFixed(6)),
-    count: 0,
-  }));
-  for (const row of rows) {
-    const v = row[`return_${period}`];
-    const idx = Math.max(0, Math.min(bins.length - 1, Math.floor((v - min) / step)));
-    bins[idx].count += 1;
-  }
-  return { bins, count: rows.length, min, max, step, ticks };
-}
-
-function indexPaths(details, period) {
-  const dates = details?.dates || [];
-  if (dates.length < period + 1) return [];
-  const start = dates.length - period - 1;
-  return ['SPY', 'QQQ'].map(symbol => {
-    const closes = details.index_closes?.[symbol] || [];
-    const base = closes[start];
-    if (!Number.isFinite(base) || base <= 0 || closes.length !== dates.length) return null;
-    const points = dates.slice(start).map((date, index) => {
-      const close = closes[start + index];
-      const ok = Number.isFinite(close) && close > 0;
-      return { date, value: ok ? close / base - 1 : null, close: ok ? close : null };
-    });
-    return { symbol, base, points };
-  }).filter(Boolean);
 }
 
 function listBreadthOf(mood) {
@@ -234,27 +192,6 @@ function svgElement(parent, tag, attributes, text) {
   return element;
 }
 
-function pathCoordinates(series, width, height = 230) {
-  const values = series.flatMap(row => row.points.map(point => point.value)).filter(Number.isFinite);
-  const lo = Math.min(0, ...values), hi = Math.max(0, ...values);
-  const pad = Math.max((hi - lo) * 0.12, 0.002);
-  const minimum = lo - pad, maximum = hi + pad;
-  const left = 50, right = width - (series.length > 1 ? 56 : 16), top = 18, bottom = height - 34;
-  const x = index => left + (right - left) * index / (series[0].points.length - 1);
-  const y = value => bottom - (value - minimum) / (maximum - minimum) * (bottom - top);
-  const paths = series.map(row => {
-    let penDown = false;
-    const d = row.points.map((point, index) => {
-      if (!Number.isFinite(point.value)) { penDown = false; return ''; }
-      const command = penDown ? 'L' : 'M';
-      penDown = true;
-      return `${command}${x(index).toFixed(2)},${y(point.value).toFixed(2)}`;
-    }).join(' ');
-    return { symbol: row.symbol, d };
-  });
-  return { minimum, maximum, left, right, top, bottom, x, y, paths };
-}
-
 // Dollar gridlines at the finest round step (1, 2, 2.5 or 5 × 10^k) that gives at most `most`
 // lines between `lo` and `hi`, with as few decimals as the step needs ($5 -> 0, $2.5 -> 1).
 function priceTicks(lo, hi, most = 6) {
@@ -276,41 +213,12 @@ function axisDollars(value, digits) {
   return `$${value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
-function indexAverages(details, period, series) {
-  const dates = details?.dates || [], averages = details?.index_sma_200 || {};
-  const start = dates.length - period - 1;
-  if (start < 0) return [];
-  return series.map(row => {
-    const values = averages[row.symbol];
-    if (!Array.isArray(values) || values.length !== dates.length) return null;
-    return { symbol: `${row.symbol}-avg`, points: dates.slice(start).map((date, index) => {
-      const value = values[start + index];
-      return { date, value: Number.isFinite(value) ? value / row.base - 1 : null };
-    }) };
-  }).filter(Boolean);
-}
-
 // Each Cboe volatility index paired with its index fund.
 const VOL_INDICES = [
   { key: 'vix', name: 'VIX', fund: 'SPY', series: 'spy', title: 'S&P 500' },
   { key: 'vxn', name: 'VXN', fund: 'QQQ', series: 'qqq', title: 'Nasdaq-100' },
 ];
 const FAN_LOOKBACK = 63;
-
-function volWindow(block, period) {
-  const history = block?.series;
-  if (!history || !Array.isArray(history.closes) || !Array.isArray(history.dates)) return null;
-  if (history.closes.length !== history.dates.length || history.closes.length < period + 1) return null;
-  const start = history.closes.length - period - 1;
-  const closes = history.closes.slice(start);
-  return closes.some(Number.isFinite) ? { dates: history.dates.slice(start), closes } : null;
-}
-
-function volScale(values) {
-  if (!values.length) return null;
-  const step = Math.max(...values) - Math.min(...values) > 25 ? 10 : 5;
-  return { step, lo: Math.floor(Math.min(...values) / step) * step, hi: Math.ceil(Math.max(...values) / step) * step };
-}
 
 function fanBand(last, close, steps = 21) {
   // One standard deviation from option prices: close / 100 × √(t / 252). At 21 sessions
@@ -385,252 +293,635 @@ function volGaugeSummary(block) {
   };
 }
 
-function renderVolGauge(spec, block) {
-  const target = $(`${spec.key}-gauge`);
-  if (!target) return;
-  target.replaceChildren();
-  const info = volGaugeSummary(block);
-  if (!info) {
-    appendText(target, 'p', `${spec.name} history is unavailable in this snapshot.`, 'chart-empty');
-    return;
-  }
-  const top = appendText(target, 'div', '', 'vg-top');
-  const left = appendText(top, 'span', '');
-  appendText(left, 'span', `${spec.name} ${info.close.toFixed(2)}`, 'vg-val');
-  if (Number.isFinite(info.changeWeek)) {
-    appendText(left, 'span', ` (${volPoints(info.changeWeek)} in 5d)`);
-  }
-  if (info.badge) appendText(top, 'span', info.badge, `vg-badge ${info.tone}`);
+// Where a volatility close sits against its own 3-year lines: 'top' (at or above the 90th
+// percentile), 'above' (at or above the median) or 'below'. Both lines are needed.
+function volState(block) {
+  const close = block?.close, ref = block?.reference;
+  if (!Number.isFinite(close) || !Number.isFinite(ref?.median) || !Number.isFinite(ref?.p90)) return null;
+  if (close >= ref.p90) return 'top';
+  return close >= ref.median ? 'above' : 'below';
+}
+const VOL_PHRASE = { top: 'in its 3-year top 10%', above: 'above its 3-year median', below: 'below its 3-year median' };
 
-  const track = appendText(target, 'div', '', 'vg-track');
-  track.setAttribute('role', 'img');
-  track.setAttribute('aria-label', `${spec.name} at ${info.close.toFixed(2)}${info.median != null ? `, 3-year median ${info.median.toFixed(1)}, top 10% from ${info.p90.toFixed(1)}` : ''}.`);
-  if (info.median != null) {
-    const tick = appendText(track, 'span', '', 'vg-tick');
-    tick.style.left = `${info.pos(info.median).toFixed(1)}%`;
-    tick.setAttribute('title', `3-yr median ${info.median.toFixed(1)}`);
-  }
-  if (info.p90 != null) {
-    const tick = appendText(track, 'span', '', 'vg-tick');
-    tick.style.left = `${info.pos(info.p90).toFixed(1)}%`;
-    tick.setAttribute('title', `3-yr top 10% from ${info.p90.toFixed(1)}`);
-  }
-  const dot = appendText(track, 'span', '', `vg-dot series-${spec.series}${info.aboveTop10 ? ' high' : ''}`);
-  dot.style.left = `${info.pos(info.close).toFixed(1)}%`;
-
-  const refs = appendText(target, 'div', '', 'vg-refs');
-  appendText(refs, 'span', `1y low ${info.min1y.toFixed(1)}`);
-  if (info.median != null) appendText(refs, 'span', `3-yr med ${info.median.toFixed(1)}`);
-  if (info.p90 != null) appendText(refs, 'span', `top 10% (${info.p90.toFixed(1)})`);
-  const hiLabel = appendText(refs, 'span', '');
-  appendText(hiLabel, 'strong', `1y high ${info.max1y.toFixed(1)}`);
+// Eligible stocks with both return windows: the population of the map and every return figure.
+function completeRows(details) {
+  return (details?.stock_returns || []).filter(row => Number.isFinite(row.return_63) && Number.isFinite(row.return_252));
 }
 
-function renderRegimeCard(spec) {
-  const mood = moodState.mood, period = moodState.period;
-  const details = mood?.market_details;
-  const target = $(`${spec.series}-chart`), readout = $(`${spec.series}-readout`);
+// The header sentence: both windows named, then trend and volatility. Facts only.
+function headSummary(mood) {
+  const b = mood?.breadth || {}, rows = completeRows(mood?.market_details);
+  const sentences = [];
+  if (Number.isFinite(b.up_252) && rows.length) {
+    const fell = rows.filter(row => row.return_63 < 0).length / rows.length;
+    const yearUp = b.up_252 >= 0.5;
+    const year = `${whole(b.up_252)} of stocks are up on the year`;
+    if (fell > 0.5) sentences.push(`${year}${yearUp ? ', but' : ', and'} ${whole(fell)} fell this quarter.`);
+    else if (Number.isFinite(b.up_63)) sentences.push(`${year}${yearUp ? ', and' : ', but'} ${whole(b.up_63)} rose this quarter.`);
+  }
+  const details = mood?.market_details, q = indexAverageStatus(details, 'QQQ'), s = indexAverageStatus(details, 'SPY');
+  let trend = '';
+  if (q && s) {
+    trend = q.side === s.side ? `Both indices sit ${q.side} their 200-day average`
+      : `QQQ sits ${q.side} its 200-day average, SPY ${s.side}`;
+  }
+  const vxn = volState(mood?.vxn), vix = volState(mood?.vix);
+  const vol = vxn && vix ? (vxn === vix ? [['volatility', vxn]] : [['VXN', vxn], ['VIX', vix]])
+    : vxn ? [['VXN', vxn]] : vix ? [['VIX', vix]] : [];
+  if (trend && vol.length) sentences.push(`${trend}, with ${vol.map(([name, state]) => `${name} ${VOL_PHRASE[state]}`).join(' and ')}.`);
+  else if (trend) sentences.push(`${trend}.`);
+  else if (vol.length) {
+    const text = vol.map(([name, state]) => `${name} is ${VOL_PHRASE[state]}`).join(' and ');
+    sentences.push(`${text[0].toUpperCase()}${text.slice(1)}.`);
+  }
+  return sentences.join(' ');
+}
+
+// ---- The four readings ----------------------------------------------------------------
+
+function meter(segments, marks, fill) {
+  const bar = document.createElement('div');
+  bar.className = 'mm-meter';
+  for (const seg of segments) {
+    const part = appendText(bar, 'span', '', `mm-seg ${seg.cls}`);
+    part.style.left = `${seg.from.toFixed(1)}%`;
+    part.style.width = `${Math.max(0, seg.to - seg.from).toFixed(1)}%`;
+  }
+  if (fill) {
+    const part = appendText(bar, 'span', '', `mm-fill ${fill.cls}`);
+    part.style.width = `${Math.max(0, Math.min(100, fill.width)).toFixed(1)}%`;
+  }
+  for (const mark of marks) {
+    const tick = appendText(bar, 'span', '', `mm-mark ${mark.cls}`);
+    tick.style.left = `${Math.max(0, Math.min(100, mark.at)).toFixed(1)}%`;
+    if (mark.title) tick.setAttribute('title', mark.title);
+  }
+  return bar;
+}
+
+function fillCard(target, card) {
   if (!target) return;
   target.replaceChildren();
-  if (readout) readout.textContent = '';
-
-  const ret = mood?.indices?.[spec.fund]?.[`return_${period}`];
-  const fig = $(`fig-${spec.series}`);
-  if (fig) {
-    fig.textContent = percent(ret);
-    fig.className = Number.isFinite(ret) && ret < 0 ? 'negative' : '';
+  appendText(target, 'p', card.k, 'mm-k');
+  appendText(target, 'p', card.title, 'mm-title');
+  if (card.num != null) {
+    const row = appendText(target, 'div', '', 'mm-big');
+    appendText(row, 'span', card.num, `mm-num${card.numClass ? ` ${card.numClass}` : ''}`);
+    const unit = appendText(row, 'span', '', 'mm-unit');
+    for (const line of card.unit || []) appendText(unit, 'span', line);
   }
-  const smaText = formatIndexAverage(indexAverageStatus(details, spec.fund));
-  const smaEl = $(`${spec.series}-sma`);
-  if (smaEl) smaEl.textContent = smaText;
-  const rangeEl = $(`${spec.key}-range`);
-  if (rangeEl) rangeEl.textContent = rangeLine(mood, spec);
-
-  const block = mood?.[spec.key];
-  renderVolGauge(spec, block);
-
-  const dates = details?.dates || [], closes = details?.index_closes?.[spec.fund];
-  const closeEl = $(`${spec.series}-close`);
-  const latestClose = Array.isArray(closes) && closes.length ? closes.at(-1) : null;
-  if (closeEl) closeEl.textContent = dollars(latestClose);
-
-  if (!Array.isArray(closes) || closes.length !== dates.length || dates.length < period + 1) {
-    appendText(target, 'p', `${spec.fund} daily history is unavailable for this window.`, 'chart-empty');
-    return;
+  if (card.bar) target.appendChild(card.bar);
+  if (card.scale) {
+    const scale = appendText(target, 'div', '', 'mm-scale');
+    for (const text of card.scale) appendText(scale, 'span', text);
   }
+  if (card.note) appendText(target, 'p', card.note, 'mm-note');
+}
 
-  const start = dates.length - period - 1;
-  const winDates = dates.slice(start), winCloses = closes.slice(start);
-  const allSmas = details?.index_sma_200?.[spec.fund];
-  const winSmas = Array.isArray(allSmas) && allSmas.length === dates.length ? allSmas.slice(start) : null;
-  const cone = fanView(mood, spec, 1);
-  const hasCone = Boolean(cone);
+function sinceText(status) {
+  if (status.since) return `${status.side} since ${shortDay(status.since)}`;
+  return status.complete ? `${status.side} all ${status.sessions} sessions` : status.side;
+}
 
-  const volMap = new Map();
-  if (block?.series?.dates && block?.series?.closes) {
-    block.series.dates.forEach((d, i) => volMap.set(d, block.series.closes[i]));
-  }
-  const p90 = Number.isFinite(block?.reference?.p90) ? block.reference.p90 : null;
-  const medVol = Number.isFinite(block?.reference?.median) ? block.reference.median : null;
-
-  const width = Math.max(220, target.getBoundingClientRect().width || 540), height = 205;
-  const left = 46, right = width - (hasCone ? 52 : 14), top = 14, bottom = height - 26;
-  const histRight = hasCone ? left + (right - left) * 0.76 : right;
-  const pastCount = winCloses.length - 1;
-  const coneSteps = hasCone ? cone.band.length - 1 : 0;
-
-  const allValues = winCloses.filter(Number.isFinite)
-    .concat(winSmas ? winSmas.filter(Number.isFinite) : [])
-    .concat(hasCone ? [cone.band.at(-1).lo, cone.band.at(-1).hi] : []);
-  if (!allValues.length) {
-    appendText(target, 'p', `${spec.fund} daily history is unavailable for this window.`, 'chart-empty');
-    return;
-  }
-  const rawLo = Math.min(...allValues), rawHi = Math.max(...allValues);
-  const pad = Math.max((rawHi - rawLo) * 0.07, 0.5);
-  const grid = priceTicks(rawLo - pad, rawHi + pad, 4);
-  const yMin = Math.min(rawLo - pad, grid.ticks[0]), yMax = Math.max(rawHi + pad, grid.ticks.at(-1));
-  const xHist = i => left + (histRight - left) * (i / Math.max(1, pastCount));
-  const xCone = t => histRight + (right - histRight) * (t / Math.max(1, coneSteps));
-  const y = value => bottom - ((value - yMin) / Math.max(yMax - yMin, 1e-6)) * (bottom - top);
-
-  const lastClose = winCloses.at(-1);
-  const endCone = hasCone ? cone.band.at(-1) : null;
-  const svg = svgElement(target, 'svg', {
-    viewBox: `0 0 ${width} ${height}`, role: 'img',
-    'aria-label': `${spec.fund} adjusted closes over ${period} sessions ending at ${dollars(lastClose)}`
-      + (hasCone ? `, with a 21-session ${spec.name} cone widening to ${wholeDollars(endCone.lo)}–${wholeDollars(endCone.hi)}` : '')
-      + (p90 != null ? `; days with ${spec.name} at or above ${p90.toFixed(1)} are shaded.` : '.'),
+function renderTrend(mood) {
+  const details = mood?.market_details, q = indexAverageStatus(details, 'QQQ'), s = indexAverageStatus(details, 'SPY');
+  const k = '1 · Trend';
+  if (!q) return fillCard($('mm-trend'), { k, title: 'No 200-day reading', note: 'QQQ daily history is unavailable in this snapshot.' });
+  const title = s && s.side === q.side ? `Both ${q.side} the 200-day` : `QQQ ${q.side}, SPY ${s ? s.side : 'unread'}`;
+  const scale = Math.max(0.1, Math.ceil(Math.max(Math.abs(q.gap), s ? Math.abs(s.gap) : 0) * 20) / 20);
+  const at = gap => 50 + Math.max(-1, Math.min(1, gap / scale)) * 50;
+  const marks = [{ at: 50, cls: 'zero' }];
+  if (s) marks.push({ at: at(s.gap), cls: 'pin second', title: `SPY ${percent(s.gap)} vs its 200-day average` });
+  marks.push({ at: at(q.gap), cls: 'pin', title: `QQQ ${percent(q.gap)} vs its 200-day average` });
+  fillCard($('mm-trend'), {
+    k, title, num: percent(q.gap), numClass: q.gap < 0 ? 'negative' : 'positive', unit: ['QQQ vs its', '200-day average'],
+    bar: meter([{ from: 0, to: 50, cls: 'below' }, { from: 50, to: 100, cls: 'above' }], marks),
+    note: `Dark: QQQ, ${sinceText(q)}${s ? ` · grey: SPY ${percent(s.gap)}, ${sinceText(s)}` : ''} · ends ±${Math.round(scale * 100)}%`,
   });
+}
 
-  // Stress background bands directly behind price (top-10% vol stress + above-median warm wash).
-  if (p90 != null || medVol != null) {
-    const dayW = (histRight - left) / Math.max(1, pastCount);
-    winDates.forEach((d, i) => {
-      const vv = volMap.get(d);
-      if (!Number.isFinite(vv)) return;
-      const cls = p90 != null && vv >= p90 ? 'stress-band' : (medVol != null && vv >= medVol ? 'warm-band' : '');
-      if (!cls) return;
-      const bx = Math.max(left, xHist(i) - dayW * 0.5);
-      const bw = Math.max(1.2, Math.min(histRight, xHist(i) + dayW * 0.5) - bx);
-      svgElement(svg, 'rect', { x: bx.toFixed(2), y: top, width: bw.toFixed(2), height: bottom - top, class: cls });
+function renderVolCard(mood) {
+  const k = '2 · Volatility', block = mood?.vxn, state = volState(block), info = volGaugeSummary(block);
+  if (!state || !info) return fillCard($('mm-vol'), { k, title: 'No VXN reading', note: 'VXN and its 3-year lines are unavailable in this snapshot.' });
+  const title = { top: 'In its 3-year top 10%', above: 'Above its 3-year median', below: 'Below its 3-year median' }[state];
+  const med = info.pos(info.median), top = info.pos(info.p90);
+  const vixState = volState(mood?.vix);
+  const vix = vixState ? ` · VIX ${mood.vix.close.toFixed(1)}, ${vixState === state ? 'also ' : ''}${VOL_PHRASE[vixState]}` : '';
+  fillCard($('mm-vol'), {
+    k, title, num: info.close.toFixed(1), numClass: state === 'top' ? 'negative' : '', unit: ['VXN, the', 'Nasdaq-100 VIX'],
+    bar: meter([{ from: 0, to: med, cls: 'calm' }, { from: med, to: top, cls: 'mid' }, { from: top, to: 100, cls: 'high' }],
+      [{ at: top, cls: 'line', title: `3-year top 10% from ${info.p90.toFixed(1)}` },
+        { at: info.pos(info.close), cls: 'pin', title: `VXN ${info.close.toFixed(2)}` }]),
+    note: `Median ${info.median.toFixed(1)} · top 10% from ${info.p90.toFixed(1)}${vix}`,
+  });
+}
+
+function renderParticipation(mood, period) {
+  const label = WINDOW_LABEL[period], k = `3 · Participation · ${label}`;
+  const b = mood?.breadth || {}, up = b[`up_${period}`], n = b[`n_${period}`];
+  if (!Number.isFinite(up)) return fillCard($('mm-part'), { k, title: 'No breadth reading', note: 'Stock returns are unavailable in this snapshot.' });
+  const lists = listBreadthOf(mood), listUp = lists?.[`up_${period}`], listN = lists?.[`n_${period}`];
+  fillCard($('mm-part'), {
+    k, title: up < 0.5 ? 'Fewer than half rose' : up === 0.5 ? 'Half rose' : 'More than half rose',
+    num: whole(up), numClass: up < 0.5 ? 'negative' : 'positive',
+    unit: [`of ${Number.isFinite(n) ? n.toLocaleString() : '—'} stocks`, `over ${label}`],
+    bar: meter([], [{ at: 50, cls: 'zero', title: 'Half the stocks' }], { width: up * 100, cls: up < 0.5 ? 'down' : 'up' }),
+    note: Number.isFinite(listUp) ? `Your ${listN.toLocaleString()} list names: ${whole(listUp)} · flat counts as not rising` : 'Flat counts as not rising',
+  });
+}
+
+function renderNextMonth(mood) {
+  const k = '4 · Next month', spec = VOL_INDICES.find(row => row.key === 'vxn'), block = mood?.vxn;
+  const view = fanView(mood, spec, 1);
+  if (!view) {
+    const check = block?.range_check;
+    return fillCard($('mm-next'), { k, title: 'No range shown', note: check
+      ? `The written-down check is below its rule (inside ${whole(check.share_inside)} of ${check.months} month-ends), so no range.`
+      : 'VXN is not checked yet, so no range.' });
+  }
+  const end = view.band.at(-1), check = block.range_check;
+  fillCard($('mm-next'), {
+    k, title: `Options price ±${monthRange(block.close)}%`,
+    num: `${wholeDollars(end.lo)}–${Math.round(end.hi).toLocaleString('en-US')}`, numClass: 'positive',
+    unit: [`QQQ ${view.ahead ? `by ${shortDay(view.ahead.at(-1))}` : 'over ~1 month'}`, `test passed · ${whole(check.share_inside)}`],
+    bar: meter([{ from: 0, to: 100, cls: 'range' }], [{ at: 50, cls: 'pin', title: `QQQ ${dollars(view.last)}` }]),
+    scale: [wholeDollars(end.lo), `QQQ ${wholeDollars(view.last)}`, wholeDollars(end.hi)],
+  });
+}
+
+// ---- Market map -----------------------------------------------------------------------
+
+const MAP_INK = { up: '#1e6547', down: '#c98a2e', off: '#d3dcd6' };
+const QUADRANTS = [
+  ['leading', 'Leading'], ['fading', 'Fading'], ['rebounding', 'Rebounding'], ['lagging', 'Lagging'],
+];
+
+function mapRows(mood, shortlist) {
+  return completeRows(mood?.market_details).map(row => ({
+    symbol: row.symbol, x: row.return_252, y: row.return_63, sector: row.sector || sectorFor(row.industry),
+    lists: row.on_lists === true, short: Boolean(shortlist && shortlist.has(row.symbol)),
+  }));
+}
+
+// Up = a return above zero, as everywhere on the page; flat counts as not up.
+function quadrantOf(row) {
+  return row.x > 0 ? (row.y > 0 ? 'leading' : 'fading') : (row.y > 0 ? 'rebounding' : 'lagging');
+}
+
+function quadrantCounts(rows) {
+  const counts = { leading: 0, fading: 0, rebounding: 0, lagging: 0 };
+  for (const row of rows) counts[quadrantOf(row)] += 1;
+  return counts;
+}
+
+// The frame: the 2nd to 98th percentile of the returns, rounded out to 25%, always holding zero.
+function axisRange(values, step = 0.25) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return [-step, step];
+  const at = p => sorted[Math.round(p * (sorted.length - 1))];
+  const lo = Math.floor(Math.min(at(0.02), 0) / step + 1e-9) * step;
+  const hi = Math.ceil(Math.max(at(0.98), 0) / step - 1e-9) * step;
+  return [lo < 0 ? lo : -step, hi > 0 ? hi : step];
+}
+
+function axisTicks([lo, hi]) {
+  const step = hi - lo > 1.5 ? 0.5 : 0.25, ticks = [];
+  for (let value = Math.ceil(lo / step - 1e-9) * step; value <= hi + 1e-9; value += step) ticks.push(Number(value.toFixed(6)));
+  return ticks;
+}
+
+function roundPercent(value) {
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value * 100))}%`;
+}
+
+// One line under the map, from the two published files: where the Shortlist sits, its largest
+// sector, and its trend rules. Counts only.
+function shortlistNote(rows, check) {
+  const names = rows.filter(row => row.short);
+  if (!names.length || !check) return '';
+  const counts = quadrantCounts(names);
+  let first = `${counts.leading} of ${names.length} leading, ${counts.fading} fading`;
+  if (counts.rebounding) first += `, ${counts.rebounding} rebounding`;
+  if (counts.lagging) first += `, ${counts.lagging} lagging`;
+  const fading = names.filter(row => quadrantOf(row) === 'fading');
+  if (fading.length >= 2) {
+    const bySector = new Map();
+    for (const row of fading) bySector.set(row.sector, (bySector.get(row.sector) || 0) + 1);
+    const [key, count] = [...bySector].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))[0];
+    if (count * 2 > fading.length) first += `, and ${count} of the ${fading.length} are ${sectorLabel(key).toLowerCase()}`;
+  }
+  const sentences = [`${first}.`];
+  const largest = check.sectors?.concentration?.shortlist?.largest, size = check.groups?.shortlist?.count;
+  const eligible = check.sectors?.counts?.eligible, total = check.groups?.eligible?.count;
+  if (largest && size) {
+    const share = largest.count / size, base = eligible && total ? (eligible[largest.sector] || 0) / total : 0;
+    sentences.push(`${sectorLabel(largest.sector)} is ${whole(share)} of the Shortlist${base > 0 ? `, ${(share / base).toFixed(1)}× its share of all eligible stocks` : ''}.`);
+  }
+  const trend = check.trend;
+  if (trend?.available && trend.counts?.shortlist && trend.signal_date && size) {
+    sentences.push(`${trend.counts.shortlist.up} of ${size} up on all 3 trend rules (${shortDay(trend.signal_date)} close).`);
+  }
+  return sentences.join(' ');
+}
+
+let textCanvas = null;
+function textWidth(text, size, weight = 600) {
+  if (textCanvas === null) {
+    const canvas = typeof document.createElement === 'function' ? document.createElement('canvas') : null;
+    textCanvas = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : false;
+  }
+  if (!textCanvas) return text.length * size * 0.64;
+  textCanvas.font = `${weight} ${size}px Inter, "Helvetica Neue", Arial, sans-serif`;
+  return textCanvas.measureText(text).width;
+}
+
+// Labels beside their points: every candidate spot around a point is scored for overlap with
+// other labels, points and fixed text, for sitting nearer another point than its own, and for
+// distance; then each label in turn moves to its cheapest spot until nothing improves.
+function placeLabels(items, obstacles, bounds) {
+  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
+    * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const gap = (px, py, b) => Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
+  const dots = items.map(it => ({ x: it.ax - it.r - 1, y: it.ay - it.r - 1, w: it.r * 2 + 2, h: it.r * 2 + 2 }));
+  const options = items.map((it, i) => {
+    const list = [];
+    for (const radius of [it.r + 3, it.r + 10, it.r + 19, it.r + 30]) {
+      for (let degrees = 0; degrees < 360; degrees += 30) {
+        const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+        const px = it.ax + radius * c, py = it.ay - radius * s;
+        const box = { x: c > 0.35 ? px : c < -0.35 ? px - it.w : px - it.w / 2,
+          y: Math.abs(s) < 0.5 ? py - it.h / 2 : s > 0 ? py - it.h : py, w: it.w, h: it.h };
+        if (box.x < bounds.x0 || box.y < bounds.y0 || box.x + box.w > bounds.x1 || box.y + box.h > bounds.y1) continue;
+        const own = gap(it.ax, it.ay, box);
+        let cost = own * 6 + (own > 12 ? 150 : 0);
+        for (const o of obstacles) cost += overlap(box, o) * 20;
+        dots.forEach((dot, j) => {
+          cost += overlap(box, dot) * 20;
+          if (j !== i && gap(items[j].ax, items[j].ay, box) < own + 3) cost += 600;
+        });
+        list.push({ box, cost, own });
+      }
+    }
+    if (!list.length) {
+      const x = Math.min(Math.max(it.ax + it.r + 3, bounds.x0), bounds.x1 - it.w);
+      const y = Math.min(Math.max(it.ay - it.h / 2, bounds.y0), bounds.y1 - it.h);
+      list.push({ box: { x, y, w: it.w, h: it.h }, cost: 0, own: gap(it.ax, it.ay, { x, y, w: it.w, h: it.h }) });
+    }
+    return list;
+  });
+  const choice = items.map(() => -1);
+  const costOf = (i, k) => options[i][k].cost + choice.reduce((sum, c, j) =>
+    (j === i || c < 0 ? sum : sum + overlap(options[i][k].box, options[j][c].box) * 30), 0);
+  const crowd = items.map((it, i) => items.filter(other => Math.abs(other.ax - it.ax) < 60 && Math.abs(other.ay - it.ay) < 30).length * 1000 - i);
+  const order = items.map((_, i) => i).sort((a, b) => crowd[b] - crowd[a]);
+  for (let pass = 0; pass < 6; pass += 1) {
+    let moved = false;
+    for (const i of order) {
+      let best = choice[i], bestCost = best < 0 ? Infinity : costOf(i, best);
+      options[i].forEach((_, k) => { const c = costOf(i, k); if (c < bestCost - 1e-9) { best = k; bestCost = c; } });
+      if (best !== choice[i]) { choice[i] = best; moved = true; }
+    }
+    if (!moved) break;
+  }
+  return items.map((it, i) => {
+    const pick = options[i][choice[i]];
+    const nearer = items.some((other, j) => j !== i && gap(other.ax, other.ay, pick.box) < pick.own + 3);
+    return { ...pick.box, far: pick.own > 10 || nearer };
+  });
+}
+
+function nearestPoint(box, x, y) {
+  return [Math.min(Math.max(x, box.x), box.x + box.w), Math.min(Math.max(y, box.y), box.y + box.h)];
+}
+
+function renderMap() {
+  const mood = moodState.mood, target = $('mm-map-chart');
+  if (!mood || !target) return;
+  target.replaceChildren();
+  const readout = $('mm-map-readout'); readout.textContent = '';
+  const check = globalThis.TLListCheck?.current || null;
+  const shortlist = Array.isArray(check?.shortlist) ? new Set(check.shortlist) : null;
+  const rows = mapRows(mood, shortlist), view = moodState.view;
+  $('mm-map-count').textContent = rows.length.toLocaleString();
+  $('mm-short-n').textContent = shortlist ? shortlist.size.toLocaleString() : '—';
+  $('mm-lists-n').textContent = rows.filter(row => row.lists).length.toLocaleString();
+  document.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.view === view)));
+  const names = $('mm-map-names'), note = $('mm-short-note');
+  names.replaceChildren(); names.hidden = true;
+  const noteText = view === 'shortlist' ? shortlistNote(rows, check) : '';
+  note.textContent = noteText; note.hidden = !noteText;
+  if (!rows.length) {
+    appendText(target, 'p', 'Stock return observations are unavailable in this snapshot.', 'chart-empty');
+    $('mm-map-caption').textContent = '';
+    return;
+  }
+  const xr = axisRange(rows.map(row => row.x)), yr = axisRange(rows.map(row => row.y));
+  const W = Math.max(280, target.getBoundingClientRect().width || 640);
+  const H = Math.round(Math.min(560, Math.max(280, W * 0.62)));
+  const m = { l: 42, r: 10, t: 8, b: 24 };
+  const sx = v => m.l + (Math.min(Math.max(v, xr[0]), xr[1]) - xr[0]) / (xr[1] - xr[0]) * (W - m.l - m.r);
+  const sy = v => m.t + (yr[1] - Math.min(Math.max(v, yr[0]), yr[1])) / (yr[1] - yr[0]) * (H - m.t - m.b);
+  const beyond = row => row.x < xr[0] || row.x > xr[1] || row.y < yr[0] || row.y > yr[1];
+  const counts = quadrantCounts(rows);
+  const svg = svgElement(target, 'svg', {
+    viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `Scatter of ${rows.length.toLocaleString()} eligible stocks, 12-month return across and 3-month return up: `
+      + QUADRANTS.map(([key, label]) => `${label.toLowerCase()} ${counts[key]}`).join(', ') + '.',
+  });
+  for (const tick of axisTicks(xr)) {
+    svgElement(svg, 'line', { x1: sx(tick), x2: sx(tick), y1: m.t, y2: H - m.b, class: tick === 0 ? 'chart-zero' : 'chart-grid' });
+    svgElement(svg, 'text', { x: sx(tick), y: H - 6, 'text-anchor': 'middle' }, tick === 0 ? '0' : roundPercent(tick));
+  }
+  for (const tick of axisTicks(yr)) {
+    svgElement(svg, 'line', { x1: m.l, x2: W - m.r, y1: sy(tick), y2: sy(tick), class: tick === 0 ? 'chart-zero' : 'chart-grid' });
+    svgElement(svg, 'text', { x: m.l - 6, y: sy(tick) + 4, 'text-anchor': 'end' }, tick === 0 ? '0' : roundPercent(tick));
+  }
+  const on = row => view === 'all' || (view === 'lists' && row.lists) || (view === 'shortlist' && row.short);
+  const big = row => view === 'shortlist' && row.short;
+  const ordered = rows.slice().sort((a, b) => Number(on(a)) - Number(on(b)));
+  for (const row of ordered) {
+    if (big(row)) continue;
+    const lit = on(row);
+    const dot = svgElement(svg, 'circle', { cx: sx(row.x).toFixed(1), cy: sy(row.y).toFixed(1), r: 2.4,
+      fill: lit ? (row.y > 0 ? MAP_INK.up : MAP_INK.down) : MAP_INK.off, 'fill-opacity': lit ? (view === 'all' ? 0.5 : 0.85) : 0.6 });
+    if (lit && view !== 'all') svgElement(dot, 'title', {}, `${row.symbol} · 12m ${percent(row.x)} · 3m ${percent(row.y)}`);
+  }
+  // Fixed text the labels must avoid: the four corner names.
+  const corners = [], narrow = W < 560;
+  const corner = (key, label, x, y, anchor, cls) => {
+    const share = rows.length ? Math.round(counts[key] / rows.length * 100) : 0;
+    const text = narrow ? `${label} ${counts[key].toLocaleString()}` : `${label} · ${counts[key].toLocaleString()} (${share}%)`;
+    corners.push({ x, y, 'text-anchor': anchor, class: `mm-corner ${cls}${narrow ? ' small' : ''}`, text });
+    const w = textWidth(text, narrow ? 11 : 13, 700);
+    return { x: anchor === 'end' ? x - w : x, y: y - 13, w, h: 17 };
+  };
+  const obstacles = [
+    corner('rebounding', 'Rebounding', m.l + 8, m.t + 18, 'start', ''),
+    corner('leading', 'Leading', W - m.r - 8, m.t + 18, 'end', 'up'),
+    corner('lagging', 'Lagging', m.l + 8, H - m.b - 8, 'start', ''),
+    corner('fading', 'Fading', W - m.r - 8, H - m.b - 8, 'end', 'down'),
+  ];
+  // The two funds and the median stock, each as a diamond with its name.
+  const b = mood.breadth || {};
+  const marks = [['QQQ', mood.indices?.QQQ?.return_252, mood.indices?.QQQ?.return_63],
+    ['SPY', mood.indices?.SPY?.return_252, mood.indices?.SPY?.return_63],
+    [W < 560 ? 'Median' : 'Median stock', b.median_252, b.median_63]].filter(([, x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  const items = marks.map(([text, x, y]) => ({ text, ax: sx(x), ay: sy(y), r: 6, w: textWidth(text, 12, 650) + 4, h: 15, kind: 'mark' }));
+  const shortRows = rows.filter(big);
+  const labelled = view === 'shortlist' && W >= 560;
+  if (labelled) {
+    for (const row of shortRows) {
+      const text = row.x < xr[0] || row.x > xr[1] ? `${row.symbol} 12m ${roundPercent(row.x)}`
+        : row.y < yr[0] || row.y > yr[1] ? `${row.symbol} 3m ${roundPercent(row.y)}` : row.symbol;
+      items.push({ text, ax: sx(row.x), ay: sy(row.y), r: 5, w: textWidth(text, 11) + 13, h: 18, kind: 'pill', up: row.y > 0 });
+    }
+  }
+  const boxes = placeLabels(items, obstacles, { x0: m.l + 1, y0: m.t + 1, x1: W - m.r - 1, y1: H - m.b - 1 });
+  items.forEach((it, i) => {
+    if (!boxes[i].far) return;
+    const [qx, qy] = nearestPoint(boxes[i], it.ax, it.ay);
+    svgElement(svg, 'line', { x1: it.ax.toFixed(1), y1: it.ay.toFixed(1), x2: qx.toFixed(1), y2: qy.toFixed(1),
+      class: `mm-leader ${it.kind === 'pill' ? (it.up ? 'up' : 'down') : ''}` });
+  });
+  for (const [text, x, y] of marks) {
+    const cx = sx(x), cy = sy(y);
+    svgElement(svg, 'rect', { x: (cx - 5).toFixed(1), y: (cy - 5).toFixed(1), width: 10, height: 10,
+      transform: `rotate(45 ${cx.toFixed(1)} ${cy.toFixed(1)})`, class: 'mm-diamond' });
+  }
+  items.forEach((it, i) => {
+    const box = boxes[i];
+    if (it.kind === 'pill') {
+      svgElement(svg, 'rect', { x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h, rx: 9,
+        class: `mm-pill ${it.up ? 'up' : 'down'}` });
+      svgElement(svg, 'text', { x: (box.x + box.w / 2).toFixed(1), y: (box.y + 12.5).toFixed(1), 'text-anchor': 'middle',
+        class: `mm-pill-text ${it.up ? 'up' : 'down'}` }, it.text);
+    } else {
+      svgElement(svg, 'text', { x: (box.x + 2).toFixed(1), y: (box.y + 11.5).toFixed(1), class: 'mm-mark-text' }, it.text);
+    }
+  });
+  // Corner names last, with a white halo, so a leader line passes behind them.
+  for (const { text, ...attributes } of corners) svgElement(svg, 'text', attributes, text);
+  for (const row of shortRows) {
+    const dot = svgElement(svg, 'circle', { cx: sx(row.x).toFixed(1), cy: sy(row.y).toFixed(1), r: 5,
+      fill: row.y > 0 ? MAP_INK.up : MAP_INK.down, class: 'mm-short-dot' });
+    svgElement(dot, 'title', {}, `${row.symbol} · 12m ${percent(row.x)} · 3m ${percent(row.y)}`);
+  }
+  if (view === 'shortlist' && shortRows.length && !labelled) {
+    for (const key of ['leading', 'fading', 'rebounding', 'lagging']) {
+      const group = shortRows.filter(row => quadrantOf(row) === key);
+      if (!group.length) continue;
+      const line = appendText(names, 'p', '', 'mm-names-row');
+      appendText(line, 'span', `${QUADRANTS.find(([k]) => k === key)[1]} · ${group.length}`, 'mm-names-k');
+      for (const row of group.sort((a, c) => a.symbol.localeCompare(c.symbol))) appendText(line, 'span', row.symbol, `mm-chip ${row.y > 0 ? 'up' : 'down'}`);
+    }
+    names.hidden = false;
+  }
+  // Hover or tap: the nearest lit point's name and both returns.
+  const lit = rows.filter(on);
+  const hit = svgElement(svg, 'rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent', class: 'chart-hit' });
+  const inspect = event => {
+    const bounds = svg.getBoundingClientRect(), scale = W / Math.max(1, bounds.width);
+    const px = (event.clientX - bounds.left) * scale, py = (event.clientY - bounds.top) * scale;
+    let best = null, dist = 14;
+    for (const row of lit) {
+      const d = Math.hypot(sx(row.x) - px, sy(row.y) - py);
+      if (d < dist) { dist = d; best = row; }
+    }
+    readout.textContent = best ? `${best.symbol} · ${sectorLabel(best.sector)} · 12m ${percent(best.x)} · 3m ${percent(best.y)}${beyond(best) ? ' · beyond the frame' : ''}` : '';
+  };
+  hit.addEventListener('pointermove', inspect);
+  hit.addEventListener('pointerdown', inspect);
+  hit.addEventListener('pointerleave', () => { readout.textContent = ''; });
+  const outside = rows.filter(beyond).length;
+  $('mm-map-caption').textContent = `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. `
+    + 'Green: rose over 3 months · amber: fell or flat. Returns to the Friday close; each stock counted once. '
+    + (Number.isFinite(mood.price_history_count) && Number.isFinite(mood.universe_count)
+      ? `Returns cover ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible stocks: those with both return windows.` : '');
+}
+
+// List check calls this once its file (with the Shortlist) has loaded.
+function renderMoodMap() {
+  if (moodState.mood && !$('tape-panel').hidden) renderMap();
+}
+
+// ---- Leadership -----------------------------------------------------------------------
+
+function renderLeadership(mood, period) {
+  const target = $('mm-lead');
+  if (!target) return;
+  target.replaceChildren();
+  const label = WINDOW_LABEL[period];
+  appendText(target, 'p', `Leadership · ${label}`, 'mm-k').id = 'mm-lead-k';
+  const breakdown = marketBreakdown(mood?.market_details, period);
+  const ranked = breakdown.sectors.filter(row => row.key !== 'unclassified');
+  const unclassified = breakdown.sectors.find(row => row.key === 'unclassified');
+  if (!ranked.length) {
+    appendText(target, 'p', 'Sector observations are unavailable.', 'chart-empty');
+    return;
+  }
+  appendText(target, 'p', `${ranked[0].label} leads, ${ranked.at(-1).label.toLowerCase()} lags`, 'mm-lead-title');
+  const scale = Math.max(0.05, Math.ceil(Math.max(...ranked.map(row => Math.abs(row.median))) * 20 - 1e-9) / 20);
+  const list = appendText(target, 'div', '', 'mm-lead-rows');
+  list.setAttribute('role', 'list');
+  for (const row of ranked) {
+    const item = appendText(list, 'div', '', 'mm-lead-row');
+    item.setAttribute('role', 'listitem');
+    const description = `${row.label}: median stock ${percent(row.median)}, ${Math.round(row.up * 100)}% rose, ${row.count} stocks`;
+    item.setAttribute('aria-label', description);
+    item.setAttribute('title', description);
+    appendText(item, 'span', row.label, 'mm-lead-name');
+    const track = appendText(item, 'span', '', 'mm-lead-track');
+    appendText(track, 'span', '', 'mm-lead-zero');
+    const width = Math.min(1, Math.abs(row.median) / scale) * 50;
+    const bar = appendText(track, 'span', '', `mm-lead-bar${row.median < 0 ? ' negative' : ''}`);
+    bar.style.width = `${width.toFixed(1)}%`;
+    bar.style.left = `${(row.median < 0 ? 50 - width : 50).toFixed(1)}%`;
+    appendText(item, 'strong', percent(row.median), row.median < 0 ? 'negative' : 'positive');
+  }
+  appendText(target, 'p', `Median stock return by sector over ${label}; bar ends ±${Math.round(scale * 100)}%.`
+    + (unclassified ? ` ${unclassified.count} stock${unclassified.count === 1 ? '' : 's'} with no industry match left out.` : ''), 'mm-note');
+}
+
+// ---- Weather strip ----------------------------------------------------------------------
+
+function stripLine(mood, spec) {
+  const details = mood?.market_details, closes = details?.index_closes?.[spec.fund];
+  const last = Array.isArray(closes) && closes.length ? closes.at(-1) : null;
+  const status = indexAverageStatus(details, spec.fund), view = fanView(mood, spec, 1), block = mood?.[spec.key];
+  let first = `${spec.fund} ${wholeDollars(last)}`;
+  if (status) {
+    first += status.side === 'at' ? ', at its 200-day average'
+      : `, ${(Math.abs(status.gap) * 100).toFixed(1)}% ${status.side} its 200-day${status.since ? ` since ${shortDay(status.since)}` : ''}`;
+  }
+  if (view) {
+    const end = view.band.at(-1), check = block.range_check;
+    return `${first} · next month ±${monthRange(block.close)}% (${wholeDollars(end.lo)}–${wholeDollars(end.hi)}), inside in ${whole(check.share_inside)} of ${check.months} months`;
+  }
+  return `${first} · no one-month range: ${block?.range_check ? `${spec.name}'s check is below its rule` : `${spec.name} is not checked yet`}`;
+}
+
+function renderStrip() {
+  const mood = moodState.mood, target = $('mm-strip-chart'), readout = $('mm-strip-readout');
+  if (!mood || !target) return;
+  const spec = VOL_INDICES.find(row => row.series === moodState.index) || VOL_INDICES[1];
+  target.replaceChildren();
+  readout.textContent = '';
+  $('mm-strip-line').textContent = stripLine(mood, spec);
+  const details = mood.market_details, dates = details?.dates || [], closes = details?.index_closes?.[spec.fund];
+  if (!Array.isArray(closes) || closes.length !== dates.length || dates.length < 2 || !closes.some(Number.isFinite)) {
+    appendText(target, 'p', `${spec.fund} daily history is unavailable in this snapshot.`, 'chart-empty');
+    return;
+  }
+  const allSmas = details.index_sma_200?.[spec.fund];
+  const smas = Array.isArray(allSmas) && allSmas.length === dates.length ? allSmas : null;
+  const block = mood[spec.key], cone = fanView(mood, spec, 1);
+  const volMap = new Map();
+  (block?.series?.dates || []).forEach((date, i) => volMap.set(date, block.series.closes[i]));
+  const vols = dates.map(date => volMap.get(date)).map(value => (Number.isFinite(value) ? value : null));
+  const p90 = Number.isFinite(block?.reference?.p90) ? block.reference.p90 : null;
+  const med = Number.isFinite(block?.reference?.median) ? block.reference.median : null;
+
+  const W = Math.max(300, target.getBoundingClientRect().width || 900);
+  const left = 46, labelW = cone ? 46 : 10, coneW = cone ? Math.min(90, W * 0.12) : 0;
+  const right = W - labelW, histRight = right - coneW;
+  const pTop = 8, pBot = 148, vTop = 172, vBot = 232, H = 256;
+  const n = dates.length - 1;
+  const x = i => left + (histRight - left) * i / Math.max(1, n);
+  const xCone = t => histRight + (right - histRight) * t / Math.max(1, cone ? cone.band.length - 1 : 1);
+  const priceValues = closes.filter(Number.isFinite).concat(smas ? smas.filter(Number.isFinite) : [])
+    .concat(cone ? [cone.band.at(-1).lo, cone.band.at(-1).hi] : []);
+  const lo = Math.min(...priceValues), hi = Math.max(...priceValues), pad = Math.max((hi - lo) * 0.06, 0.5);
+  const grid = priceTicks(lo - pad, hi + pad, 5);
+  const yMin = Math.min(lo - pad, grid.ticks[0]), yMax = Math.max(hi + pad, grid.ticks.at(-1));
+  const y = value => pBot - (value - yMin) / Math.max(yMax - yMin, 1e-6) * (pBot - pTop);
+  const volValues = vols.filter(Number.isFinite).concat(p90 != null ? [p90] : [], med != null ? [med] : []);
+  const vLo = volValues.length ? Math.min(...volValues) * 0.92 : 0, vHi = volValues.length ? Math.max(...volValues) * 1.05 : 1;
+  const vy = value => vBot - (value - vLo) / Math.max(vHi - vLo, 1e-6) * (vBot - vTop);
+  const last = closes.at(-1);
+  const svg = svgElement(target, 'svg', {
+    viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `${spec.fund} daily closes for the past year ending at ${dollars(last)}, with its 200-day average`
+      + (cone ? `, next month's options-implied range ${wholeDollars(cone.band.at(-1).lo)}–${wholeDollars(cone.band.at(-1).hi)}` : '')
+      + `, and ${spec.name}${p90 != null ? ` against its 3-year top-10% line ${p90.toFixed(1)}` : ''}.`,
+  });
+  // Stress: runs of sessions with the volatility index at or above its top-10% line.
+  if (p90 != null) {
+    const dayW = (histRight - left) / Math.max(1, n);
+    let start = -1;
+    vols.concat([null]).forEach((value, i) => {
+      const high = Number.isFinite(value) && value >= p90;
+      if (high && start < 0) start = i;
+      if (!high && start >= 0) {
+        const bx = Math.max(left, x(start) - dayW / 2), bw = Math.min(histRight, x(i - 1) + dayW / 2) - bx;
+        svgElement(svg, 'rect', { x: bx.toFixed(1), y: pTop, width: Math.max(1.2, bw).toFixed(1), height: vBot - pTop, class: 'stress-band' });
+        start = -1;
+      }
     });
   }
-
   for (const tick of grid.ticks) {
-    svgElement(svg, 'line', { x1: left, x2: right, y1: y(tick), y2: y(tick), class: 'chart-grid' });
-    svgElement(svg, 'text', { x: left - 6, y: y(tick) + 4, 'text-anchor': 'end' }, axisDollars(tick, grid.digits));
+    svgElement(svg, 'line', { x1: left, x2: histRight, y1: y(tick).toFixed(1), y2: y(tick).toFixed(1), class: 'chart-grid' });
+    svgElement(svg, 'text', { x: left - 6, y: (y(tick) + 4).toFixed(1), 'text-anchor': 'end' }, axisDollars(tick, grid.digits));
   }
-
-  if (hasCone) {
-    svgElement(svg, 'line', { x1: histRight, x2: histRight, y1: top, y2: bottom, class: 'chart-today' });
-    const upper = cone.band.map(pt => `${xCone(pt.t).toFixed(2)},${y(pt.hi).toFixed(2)}`);
-    const lower = cone.band.map(pt => `${xCone(pt.t).toFixed(2)},${y(pt.lo).toFixed(2)}`).reverse();
-    svgElement(svg, 'path', { d: `M${upper.join(' L')} L${lower.join(' L')} Z`, class: `fan-band series-${spec.series}` });
-    svgElement(svg, 'line', { x1: histRight, x2: right, y1: y(lastClose), y2: y(lastClose), class: `fan-mid series-${spec.series}` });
-    svgElement(svg, 'text', { x: right + 5, y: y(endCone.hi) + 4, class: 'fan-label' }, wholeDollars(endCone.hi));
-    svgElement(svg, 'text', { x: right + 5, y: y(endCone.lo) + 4, class: 'fan-label' }, wholeDollars(endCone.lo));
-  }
-
-  const linePath = values => {
-    let penDown = false;
-    return values.map((val, i) => {
-      if (!Number.isFinite(val)) { penDown = false; return ''; }
-      const cmd = penDown ? 'L' : 'M'; penDown = true;
-      return `${cmd}${xHist(i).toFixed(2)},${y(val).toFixed(2)}`;
+  const path = (values, yOf) => {
+    let pen = false;
+    return values.map((value, i) => {
+      if (!Number.isFinite(value)) { pen = false; return ''; }
+      const command = pen ? 'L' : 'M'; pen = true;
+      return `${command}${x(i).toFixed(1)},${yOf(value).toFixed(1)}`;
     }).join(' ');
   };
-  if (winSmas) {
-    const dSma = linePath(winSmas);
-    if (dSma) svgElement(svg, 'path', { d: dSma, class: `index-avg series-${spec.series}` });
+  if (cone) {
+    const upper = cone.band.map(pt => `${xCone(pt.t).toFixed(1)},${y(pt.hi).toFixed(1)}`);
+    const lower = cone.band.map(pt => `${xCone(pt.t).toFixed(1)},${y(pt.lo).toFixed(1)}`).reverse();
+    svgElement(svg, 'path', { d: `M${upper.join(' L')} L${lower.join(' L')} Z`, class: 'mm-cone' });
+    svgElement(svg, 'line', { x1: histRight, x2: right, y1: y(cone.last).toFixed(1), y2: y(cone.last).toFixed(1), class: 'mm-cone-mid' });
+    svgElement(svg, 'text', { x: right + 5, y: (y(cone.band.at(-1).hi) + 4).toFixed(1), class: 'mm-cone-label' }, wholeDollars(cone.band.at(-1).hi));
+    svgElement(svg, 'text', { x: right + 5, y: (y(cone.band.at(-1).lo) + 4).toFixed(1), class: 'mm-cone-label' }, wholeDollars(cone.band.at(-1).lo));
   }
-  svgElement(svg, 'path', { d: linePath(winCloses), class: `index-path series-${spec.series}` });
-  if (Number.isFinite(lastClose)) {
-    svgElement(svg, 'circle', { cx: histRight, cy: y(lastClose), r: 3.5, class: `vol-end series-${spec.series}` });
+  if (smas) svgElement(svg, 'path', { d: path(smas, y), class: 'mm-avg' });
+  svgElement(svg, 'path', { d: path(closes, y), class: 'mm-price' });
+  if (Number.isFinite(last)) svgElement(svg, 'circle', { cx: histRight, cy: y(last).toFixed(1), r: 3.5, class: 'mm-end' });
+  // Volatility beneath, with its two 3-year lines.
+  if (vols.some(Number.isFinite)) {
+    if (p90 != null) svgElement(svg, 'line', { x1: left, x2: histRight, y1: vy(p90).toFixed(1), y2: vy(p90).toFixed(1), class: 'mm-vol-top' });
+    if (med != null) svgElement(svg, 'line', { x1: left, x2: histRight, y1: vy(med).toFixed(1), y2: vy(med).toFixed(1), class: 'mm-vol-med' });
+    svgElement(svg, 'path', { d: path(vols, vy), class: 'mm-vol' });
+    const wide = W >= 560;
+    svgElement(svg, 'text', { x: left + 4, y: vTop - 7, class: 'mm-vol-label' },
+      `${spec.name}${p90 != null ? (wide ? ` · amber dashes: 3-year top 10% (${p90.toFixed(1)})` : ` · top 10% ${p90.toFixed(1)}`) : ''}`
+      + `${med != null ? (wide ? ` · grey: median (${med.toFixed(1)})` : ` · median ${med.toFixed(1)}`) : ''}`);
+  } else {
+    svgElement(svg, 'text', { x: left + 4, y: vTop + 14, class: 'mm-vol-label' }, `${spec.name} history is unavailable in this snapshot.`);
   }
-
-  const mid = Math.floor(winDates.length / 2);
-  const dateTicks = width < 360
-    ? [[left, shortDay(winDates[0]), 'start'], [histRight, shortDay(winDates.at(-1)), hasCone ? 'middle' : 'end']]
-    : [[left, shortDay(winDates[0]), 'start'], [xHist(mid), shortDay(winDates[mid]), 'middle'], [histRight, shortDay(winDates.at(-1)), hasCone ? 'middle' : 'end']];
-  if (hasCone && cone.ahead) dateTicks.push([right, shortDay(cone.ahead.at(-1)), 'end']);
-  for (const [tx, text, anchor] of dateTicks) {
-    svgElement(svg, 'text', { x: tx, y: height - 6, 'text-anchor': anchor }, text);
-  }
-
-  const guide = svgElement(svg, 'line', { y1: top, y2: bottom, class: 'chart-guide' });
+  svgElement(svg, 'text', { x: left, y: H - 4, 'text-anchor': 'start' }, day(dates[0]));
+  const roomy = W >= 560;
+  svgElement(svg, 'text', { x: histRight, y: H - 4, 'text-anchor': cone && roomy ? 'middle' : 'end', class: 'mm-date-now' },
+    roomy ? day(dates.at(-1)) : shortDay(dates.at(-1)));
+  if (cone?.ahead) svgElement(svg, 'text', { x: roomy ? right : W - 2, y: H - 4, 'text-anchor': roomy ? 'middle' : 'end', class: 'mm-date-ahead' }, shortDay(cone.ahead.at(-1)));
+  const guide = svgElement(svg, 'line', { y1: pTop, y2: vBot, class: 'chart-guide' });
   guide.style.display = 'none';
-  const marker = svgElement(svg, 'circle', { r: 3.5, class: `chart-marker series-${spec.series}` });
-  marker.style.display = 'none';
-
-  const label = appendText(target, 'label', '', 'chart-scrubber-label');
-  appendText(label, 'span', `Inspect ${spec.fund} by date`, 'sr-only');
-  const slider = document.createElement('input');
-  slider.type = 'range'; slider.min = '0'; slider.max = String(pastCount); slider.step = '1';
-  slider.value = String(pastCount);
-  slider.setAttribute('aria-label', `Inspect ${spec.fund} closes by trading date`);
-  label.appendChild(slider);
-
-  const base = winCloses[0];
-  const inspectHist = (index, showReadout = true) => {
-    const cx = xHist(index), closeVal = winCloses[index], smaVal = winSmas ? winSmas[index] : null;
-    guide.style.display = ''; guide.setAttribute('x1', cx); guide.setAttribute('x2', cx);
-    marker.style.display = Number.isFinite(closeVal) ? '' : 'none';
-    if (Number.isFinite(closeVal)) { marker.setAttribute('cx', cx); marker.setAttribute('cy', y(closeVal)); }
-    slider.value = String(index);
-    const chg = Number.isFinite(base) && base > 0 && Number.isFinite(closeVal) ? closeVal / base - 1 : null;
-    const vs200 = Number.isFinite(closeVal) && Number.isFinite(smaVal) && smaVal > 0 ? ` · ${percent(closeVal / smaVal - 1)} vs 200d` : '';
-    const volVal = volMap.get(winDates[index]);
-    const volStr = Number.isFinite(volVal) ? ` · ${spec.name} ${volVal.toFixed(2)}` : '';
-    const summary = `${day(winDates[index])} · ${spec.fund} ${dollars(closeVal)} (${percent(chg)}${vs200})${volStr}`;
-    slider.setAttribute('aria-valuetext', summary);
-    if (showReadout && readout) readout.textContent = summary;
-  };
-  slider.addEventListener('input', () => inspectHist(Number(slider.value), true));
-
-  const hit = svgElement(svg, 'rect', { x: left, y: top, width: right - left, height: bottom - top, class: 'chart-hit', fill: 'transparent' });
-  const pointAt = event => {
+  const hit = svgElement(svg, 'rect', { x: left, y: pTop, width: histRight - left, height: vBot - pTop, fill: 'transparent', class: 'chart-hit' });
+  const inspect = event => {
     const bounds = svg.getBoundingClientRect();
-    const coord = (event.clientX - bounds.left) / bounds.width * width;
-    if (!hasCone || coord <= histRight) {
-      const idx = Math.max(0, Math.min(pastCount, Math.round((coord - left) / Math.max(1, histRight - left) * pastCount)));
-      inspectHist(idx, true);
-    } else {
-      const step = Math.max(1, Math.min(coneSteps, Math.round((coord - histRight) / Math.max(1, right - histRight) * coneSteps)));
-      const cx = xCone(step), pt = cone.band[step];
-      guide.style.display = ''; guide.setAttribute('x1', cx); guide.setAttribute('x2', cx);
-      marker.style.display = 'none';
-      const when = cone.ahead ? day(cone.ahead[step - 1]) : `${step} sessions ahead`;
-      if (readout) readout.textContent = `${when} · ${spec.fund} 1-σ implied range ${wholeDollars(pt.lo)}–${wholeDollars(pt.hi)}`;
-    }
+    const coord = (event.clientX - bounds.left) / Math.max(1, bounds.width) * W;
+    const i = Math.max(0, Math.min(n, Math.round((coord - left) / Math.max(1, histRight - left) * n)));
+    guide.style.display = ''; guide.setAttribute('x1', x(i)); guide.setAttribute('x2', x(i));
+    const close = closes[i], avg = smas ? smas[i] : null, vol = vols[i];
+    readout.textContent = `${day(dates[i])} · ${spec.fund} ${dollars(close)}`
+      + (Number.isFinite(close) && Number.isFinite(avg) && avg > 0 ? ` · ${percent(close / avg - 1)} vs 200-day` : '')
+      + (Number.isFinite(vol) ? ` · ${spec.name} ${vol.toFixed(2)}` : '');
   };
-  hit.addEventListener('pointermove', pointAt);
-  hit.addEventListener('pointerdown', pointAt);
-  hit.addEventListener('pointerleave', () => {
-    guide.style.display = 'none'; marker.style.display = 'none';
-    if (readout) readout.textContent = '';
-  });
-  inspectHist(pastCount, false);
-  guide.style.display = 'none';
-  marker.style.display = 'none';
+  hit.addEventListener('pointermove', inspect);
+  hit.addEventListener('pointerdown', inspect);
+  hit.addEventListener('pointerleave', () => { guide.style.display = 'none'; readout.textContent = ''; });
 }
 
-function renderRegimeCharts() {
-  for (const spec of VOL_INDICES) renderRegimeCard(spec);
-}
-
-// One index card at a time. Both stay filled, so the switch never shows a stale card;
-// the shown one is re-drawn after it is unhidden so the chart takes the card's width.
+// One fund at a time on the strip; the switch keeps its choice through window changes.
 function showIndex(series) {
   const chosen = VOL_INDICES.some(spec => spec.series === series) ? series : 'qqq';
   moodState.index = chosen;
-  for (const spec of VOL_INDICES) {
-    const card = $(`index-${spec.series}`);
-    if (card) card.hidden = spec.series !== chosen;
-  }
   document.querySelectorAll('[data-index]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.index === chosen)));
-  const spec = VOL_INDICES.find(item => item.series === chosen);
-  if (moodState.mood && spec) renderRegimeCard(spec);
+  if (moodState.mood) renderStrip();
 }
 
 function bindIndexSwitch() {
@@ -639,64 +930,6 @@ function bindIndexSwitch() {
     button.addEventListener('click', () => showIndex(button.dataset.index));
     button.dataset.bound = 'true';
   });
-}
-
-function renderStockHistogram(mood, period) {
-  const target = $('stock-histogram'), legend = $('hist-legend');
-  if (!target) return;
-  target.replaceChildren();
-  if (legend) legend.replaceChildren();
-  const hist = stockHistogram(mood?.market_details, period);
-  if (!hist.count) {
-    appendText(target, 'p', 'Stock return observations are unavailable in this snapshot.', 'chart-empty');
-    return;
-  }
-  const spy = mood?.indices?.SPY?.[`return_${period}`];
-  const qqq = mood?.indices?.QQQ?.[`return_${period}`];
-  const med = mood?.breadth?.[`median_${period}`];
-  const width = Math.max(220, target.getBoundingClientRect().width || 500), height = 185;
-  const left = 12, right = width - 12, top = 24, bottom = height - 26;
-  const plotW = right - left;
-  const maxCount = Math.max(...hist.bins.map(b => b.count), 1);
-  const xOf = val => left + Math.max(0, Math.min(1, (val - hist.min) / (hist.max - hist.min))) * plotW;
-  const barW = plotW / hist.bins.length;
-
-  const svg = svgElement(target, 'svg', {
-    viewBox: `0 0 ${width} ${height}`, role: 'img',
-    'aria-label': `Return distribution of ${hist.count.toLocaleString()} eligible stocks over ${period} sessions; median ${percent(med)}, SPY ${percent(spy)}, QQQ ${percent(qqq)}.`,
-  });
-  hist.bins.forEach((bin, i) => {
-    const bh = (bin.count / maxCount) * (bottom - top);
-    const bx = left + i * barW + 1;
-    svgElement(svg, 'rect', {
-      x: bx.toFixed(2), y: (bottom - bh).toFixed(2),
-      width: Math.max(2, barW - 2).toFixed(2), height: bh.toFixed(2), rx: 2,
-      class: bin.lo >= -1e-9 ? 'hist-bar-pos' : 'hist-bar-neg',
-    });
-  });
-  svgElement(svg, 'line', { x1: xOf(0), x2: xOf(0), y1: top - 6, y2: bottom + 4, class: 'chart-zero' });
-
-  const pins = [
-    ['Median stock', med, '#27332e', 'med', 14],
-    ['SPY', spy, '#236949', 'spy', 8],
-    ['QQQ', qqq, '#a26925', 'qqq', 20],
-  ];
-  for (const [label, val, color, cls, yOff] of pins) {
-    if (!Number.isFinite(val)) continue;
-    const px = xOf(val);
-    svgElement(svg, 'line', { x1: px, x2: px, y1: yOff, y2: bottom, stroke: color, 'stroke-width': 1.6, 'stroke-dasharray': '3 2' });
-    svgElement(svg, 'circle', { cx: px, cy: yOff, r: 3.2, fill: color });
-    if (legend) {
-      const item = appendText(legend, 'span', '');
-      appendText(item, 'i', '', `pin-dot ${cls}`);
-      appendText(item, 'span', `${label} `);
-      appendText(item, 'strong', percent(val));
-    }
-  }
-  for (const tick of hist.ticks) {
-    const text = tick === 0 ? '0%' : `${tick > 0 ? '+' : ''}${Math.round(tick * 100)}%`;
-    svgElement(svg, 'text', { x: xOf(tick), y: height - 6, 'text-anchor': 'middle' }, text);
-  }
 }
 
 function renderDistribution(breakdown, lists) {
@@ -738,53 +971,6 @@ function renderDistribution(breakdown, lists) {
   $('distribution-caption').textContent = `${lists.count ? 'Share of each group · same percentage scale for both.' : 'List return observations are unavailable.'} Lower bound included, upper excluded; zero belongs to 0% to +10%.`;
 }
 
-function sectorScale(sectors) {
-  const values = sectors.map(row => row.median).filter(Number.isFinite);
-  const low = Math.min(0, ...values) * 100, high = Math.max(0, ...values) * 100;
-  const rough = Math.max(high - low, 1) / 4;
-  const unit = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 5, 10].find(value => value * unit >= rough) * unit;
-  const minimum = Math.floor(low / step) * step;
-  const maximum = Math.max(minimum + step, Math.ceil(high / step) * step);
-  const position = value => (value * 100 - minimum) / (maximum - minimum) * 100;
-  const ticks = Array.from({length: Math.round((maximum - minimum) / step) + 1},
-    (_, index) => minimum + index * step);
-  return {minimum, maximum, ticks, position, zero: position(0)};
-}
-
-function renderSectors(breakdown) {
-  const target = $('sector-body'); target.replaceChildren();
-  const ranked = breakdown.sectors.filter(row => row.key !== 'unclassified');
-  const unclassified = breakdown.sectors.find(row => row.key === 'unclassified');
-  $('sector-note').textContent = unclassified
-    ? `Unclassified (${unclassified.count.toLocaleString()} stock${unclassified.count === 1 ? '' : 's'} with no industry match) is a data-coverage gap and is left out of the ranking.`
-    : '';
-  if (!ranked.length) {
-    appendText(target, 'p', 'Sector observations are unavailable.', 'chart-empty');
-    return;
-  }
-  const scale = sectorScale(ranked);
-  for (const row of ranked) {
-    const upPct = Math.round(row.up * 100);
-    const description = `${row.label}, Eligible: ${percent(row.median)}, ${upPct}% rose, ${row.count} stocks`;
-    const group = appendText(target, 'div', '', 'sector-group');
-    group.setAttribute('role', 'listitem');
-    group.setAttribute('aria-label', description);
-    group.setAttribute('title', description);
-    appendText(group, 'span', row.label, 'sector-name');
-    const track = appendText(group, 'div', '', 'sector-bar-track');
-    appendText(track, 'span', '', 'sector-zero').style.left = `${scale.zero}%`;
-    const bar = appendText(track, 'span', '', `sector-bar${row.median < 0 ? ' negative' : ''}`);
-    const endpoint = scale.position(row.median);
-    bar.style.width = `${Math.abs(endpoint - scale.zero)}%`;
-    bar.style.left = `${Math.min(endpoint, scale.zero)}%`;
-    appendText(group, 'strong', percent(row.median), 'sector-med');
-    const upCls = upPct >= 60 ? ' strong-up' : (upPct <= 25 ? ' weak-up' : '');
-    appendText(group, 'span', `${upPct}% up`, `sector-up${upCls}`);
-  }
-}
-
-// List check: eligible stocks against list names over the selected window (from this file's stats).
 function renderComparison(mood, period) {
   const body = $('lc-compare-body'); body.replaceChildren();
   const lists = listBreadthOf(mood);
@@ -817,41 +1003,25 @@ function renderSectorRank() {
   target.hidden = false;
 }
 
+function renderHeader(mood, period) {
+  $('clock-friday').textContent = `${weekdayLong(mood.as_of)} close ${day(mood.as_of)}`;
+  $('clock-market').textContent = weekdayShort(mood.as_of);
+  $('tape-headline').textContent = tapeHeadline(mood, period);
+  $('tape-summary').textContent = headSummary(mood);
+}
+
 function renderMarketDesk() {
   const mood = moodState.mood, period = moodState.period;
-  const share = mood.breadth?.[`up_${period}`], middle = mood.breadth?.[`median_${period}`];
-  const count = mood.breadth?.[`n_${period}`];
-  const spy = mood.indices?.SPY?.[`return_${period}`], qqq = mood.indices?.QQQ?.[`return_${period}`];
-  $('tape-headline').textContent = tapeHeadline(mood, period);
-  $('tape-summary').textContent = `Over ${period} sessions, SPY returned ${percent(spy)} and QQQ ${percent(qqq)}. `
-    + `Of ${Number.isFinite(count) ? count.toLocaleString() : '—'} eligible stocks, ${levelPercent(share)} rose and the median stock returned ${percent(middle)}.`;
-  $('breadth-n').textContent = Number.isFinite(count) ? count.toLocaleString() : '—';
-  $('breadth-window').textContent = `${period} sessions`;
-  $('sector-window').textContent = `${period} sessions · sorted by median`;
-  const upEl = $('breadth-up');
-  upEl.textContent = levelPercent(share);
-  upEl.className = Number.isFinite(share) ? (share >= 0.5 ? 'positive' : 'negative') : '';
-  const copyEl = $('breadth-copy');
-  copyEl.textContent = percent(middle);
-  copyEl.className = Number.isFinite(middle) ? (middle >= 0 ? 'positive' : 'negative') : '';
-  const vsEl = $('breadth-vs-spy');
-  if (Number.isFinite(spy) && Number.isFinite(middle)) {
-    const gap = (spy - middle) * 100;
-    vsEl.textContent = `${gap > 0 ? '+' : ''}${gap.toFixed(1)} pp`;
-    vsEl.className = gap >= 0 ? 'positive' : 'negative';
-  } else {
-    vsEl.textContent = '—';
-    vsEl.className = '';
-  }
-  const other = period === 63 ? 252 : 63;
-  $('breadth-year').textContent = `Other window · ${other} sessions: ${levelPercent(mood.breadth?.[`up_${other}`])} rose, median ${percent(mood.breadth?.[`median_${other}`])}`;
-
+  renderHeader(mood, period);
+  renderTrend(mood);
+  renderVolCard(mood);
+  renderParticipation(mood, period);
+  renderNextMonth(mood);
+  renderMap();
+  renderLeadership(mood, period);
+  renderStrip();
   const breakdown = marketBreakdown(mood.market_details, period);
   const listBreakdown = marketBreakdown(mood.market_details, period, true);
-  renderRegimeCharts();
-  showIndex(moodState.index);
-  renderStockHistogram(mood, period);
-  renderSectors(breakdown);
   renderDistribution(breakdown, listBreakdown);
   renderComparison(mood, period);
   renderSectorRank();
@@ -864,19 +1034,26 @@ function bindMarketDesk() {
     button.addEventListener('click', () => { moodState.period = Number(button.dataset.period); renderMarketDesk(); });
     button.dataset.bound = 'true';
   });
+  document.querySelectorAll('[data-view]').forEach(button => {
+    if (button.dataset.bound === 'true') return;
+    button.addEventListener('click', () => { moodState.view = button.dataset.view; renderMap(); });
+    button.dataset.bound = 'true';
+  });
   const lists = $('desk-open-lists');
   if (lists.dataset.bound !== 'true') {
     lists.addEventListener('click', () => { showMoodPanel('lists'); globalThis.scrollTo?.(0, 0); $('show-lists').focus(); });
     lists.dataset.bound = 'true';
   }
   if (!moodState.observer && typeof ResizeObserver !== 'undefined') {
-    moodState.observer = new ResizeObserver(() => {
-      if (moodState.mood && !$('tape-panel').hidden) {
-        renderRegimeCharts();
-        renderStockHistogram(moodState.mood, moodState.period);
-      }
+    let width = 0;
+    moodState.observer = new ResizeObserver(entries => {
+      const next = Math.round(entries[0]?.contentRect?.width || 0);
+      if (!moodState.mood || $('tape-panel').hidden || next === width) return;
+      width = next;
+      renderMap();
+      renderStrip();
     });
-    moodState.observer.observe(document.querySelector('.regime-pair') || $('qqq-chart'));
+    moodState.observer.observe($('tape-panel'));
   }
 }
 
@@ -894,8 +1071,8 @@ function showMoodPanel(panel) {
   markTab("show-tape", !lists);
   markTab("show-lists", lists);
   if (!lists && moodState.mood) {
-    renderRegimeCharts();
-    renderStockHistogram(moodState.mood, moodState.period);
+    renderMap();
+    renderStrip();
   }
 }
 
@@ -910,18 +1087,29 @@ function bindMoodPanels() {
 
 function render(mood) {
   moodState.mood = mood;
-  $("clock-market").textContent = weekdayDay(mood.as_of);
-  $("coverage-line").textContent = Number.isFinite(mood.price_history_count) && Number.isFinite(mood.universe_count)
-    ? `Returns cover ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible stocks: those with both return windows.`
-    : "";
   $("aside-week").textContent = day(mood.as_of);
   $("range-method").textContent = rangeMethod(mood);
   bindMoodPanels();
   $("mood-status").hidden = true;
   $("mood-content").hidden = false;
+  $("mood-controls").hidden = false;
   renderMarketDesk();
   bindMarketDesk();
   bindIndexSwitch();
+}
+
+// Insights: the Tue/Fri filing build, read from its small companion file (not the 12 MB ledger).
+async function loadInsightsClock() {
+  try {
+    const response = await fetch("./watchlist-insiders.json", { cache: "no-cache" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data?.schema !== "watchlist-insiders-1" || !data.built_at) return;
+    $("clock-insights").textContent = weekdayShort(String(data.built_at).slice(0, 10));
+    if (data.window?.until) $("clock-insights-wrap").setAttribute("title", `Insider and 5%+ holder filings through ${day(data.window.until)}`);
+  } catch (error) {
+    // The badge keeps its dash; nothing else depends on this file.
+  }
 }
 
 async function loadMood() {
@@ -945,6 +1133,7 @@ async function loadMood() {
   } catch (error) {
     $("mood-status").textContent = error instanceof Error ? error.message : "Unable to load the market snapshot.";
   }
+  void loadInsightsClock();
 }
 
 void loadMood();

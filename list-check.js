@@ -482,8 +482,9 @@
     $("lc-research-count").textContent = count(check.groups.shortlist.count);
     $("lc-status").hidden = true;
     $("lc-body").hidden = false;
-    // The Overview's sector rank and the earnings Shortlist column read this file too.
+    // The Overview's sector rank, its market map and the earnings Shortlist column read this file too.
     if (typeof globalThis.renderSectorRank === "function") globalThis.renderSectorRank();
+    if (typeof globalThis.renderMoodMap === "function") globalThis.renderMoodMap();
     if (globalThis.TLEarnings && typeof globalThis.TLEarnings.refresh === "function") globalThis.TLEarnings.refresh();
   }
   function fail(message) {
