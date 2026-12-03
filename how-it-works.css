@@ -1,0 +1,19 @@
+.how-nav { margin: 0 clamp(14px, 3vw, 28px) 18px; padding: 0; }
+.how-nav a {
+  padding: 12px 2px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  scroll-margin-top: 12rem;
+}
+.how-nav a:focus-visible { outline-offset: -3px; }
+.how-nav:not(:has(#updates:target)) #overview,
+.how-nav #updates:target { color: var(--green); border-bottom-color: currentColor; font-weight: 600; }
+.how-nav:not(:has(#updates:target)) ~ .how-updates,
+.how-nav:has(#updates:target) ~ [data-public-only],
+.how-nav:has(#updates:target) ~ [data-researcher-only] { display: none; }
+.how-updates article { max-width: 70ch; }
+.how-updates article + article { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.how-updates p { margin: 6px 0 0; line-height: 1.5; }
+.how-updates p[data-researcher-only] { color: var(--muted); font-size: 13px; }
+.how-updates a { color: var(--green); text-underline-offset: 2px; }

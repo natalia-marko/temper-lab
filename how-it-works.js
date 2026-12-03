@@ -1,6 +1,6 @@
 "use strict";
 // Live snapshot & data status for How Temper Lab works (researcher mode, data-site-mode="0").
-// In public mode (mode=1), does nothing and makes zero network requests.
+// The Updates timeline and public overview make zero snapshot requests.
 // Writes text only (textContent); never parses data as HTML.
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -263,7 +263,7 @@ function renderLive(summary, checkedAt) {
 
 let inFlight = false;
 async function loadLive() {
-  if (!isResearcherMode() || inFlight) return;
+  if (!isResearcherMode() || location.hash === "#updates" || inFlight) return;
   inFlight = true;
   const button = document.getElementById("how-live-refresh");
   if (button) button.disabled = true;
@@ -280,6 +280,18 @@ async function loadLive() {
 }
 
 function start() {
+  const overview = document.getElementById("overview");
+  const updates = document.getElementById("updates");
+  function showSection() {
+    const showUpdates = location.hash === "#updates";
+    (showUpdates ? overview : updates).removeAttribute("aria-current");
+    (showUpdates ? updates : overview).setAttribute("aria-current", "location");
+  }
+  showSection();
+  window.addEventListener("hashchange", (event) => {
+    showSection();
+    if (new URL(event.oldURL).hash === "#updates") loadLive();
+  });
   if (!isResearcherMode()) return;
   const button = document.getElementById("how-live-refresh");
   if (button) button.addEventListener("click", () => { loadLive(); });
