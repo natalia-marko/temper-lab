@@ -3,7 +3,7 @@
 .mm-head-main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .mm-eyebrow, .mm-k { margin: 0; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .mm-head h1 { margin: 0; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.12; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
-.mm-head .mm-head-main p#tape-summary { margin: 0; max-width: 720px; color: #3c4a43; font-size: 14px; line-height: 1.45; text-wrap: pretty; }
+#tape-summary { margin: 0; max-width: 720px; color: #3c4a43; font-size: 14px; line-height: 1.45; text-wrap: pretty; }
 .mm-head-side { flex: 0 0 auto; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .mood-clocks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0; max-width: none; color: #1f4b36; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .mood-clocks > span { padding: 4px 9px; border-radius: 999px; background: var(--chip); }

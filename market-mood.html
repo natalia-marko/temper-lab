@@ -7,7 +7,7 @@
     <title>Temper Lab — Market mood</title>
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./market-mood.css?v=92feb9dcc5ca" />
+    <link rel="stylesheet" href="./market-mood.css?v=9392d751f7fb" />
     <link rel="stylesheet" href="./earnings-ahead.css?v=e478b0f95ec5" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
   </head>
@@ -33,12 +33,12 @@
       <main id="main-content">
         <section class="heading mood-heading mm-head">
 <div class="mm-head-main">
-<p class="mm-eyebrow">Market mood · <span id="clock-friday">Friday snapshot</span></p>
+<div class="mm-eyebrow">Market mood · <span id="clock-friday">Friday snapshot</span></div>
 <h1 id="tape-headline">Market mood</h1>
-<p id="tape-summary" data-note></p>
+<div id="tape-summary"></div>
 </div>
 <div class="mm-head-side">
-<p class="mood-clocks" aria-label="Dates on this page"><span>Prices · <strong id="clock-market">—</strong></span><span>Earnings · <strong id="clock-earnings">—</strong></span><span id="clock-insights-wrap">Insights · <strong id="clock-insights">—</strong></span><span>Month-end · <strong id="clock-decision">—</strong></span></p>
+<div class="mood-clocks" aria-label="Dates on this page"><span>Prices · <strong id="clock-market">—</strong></span><span>Earnings · <strong id="clock-earnings">—</strong></span><span id="clock-insights-wrap">Insights · <strong id="clock-insights">—</strong></span><span>Month-end · <strong id="clock-decision">—</strong></span></div>
 <div id="mood-controls" class="mood-controls" hidden>
 <div class="page-switch" role="tablist" aria-label="Market mood">
 <button type="button" id="show-tape" class="on" role="tab" aria-selected="true" aria-controls="tape-panel">Overview</button>
@@ -81,7 +81,7 @@
 </div>
 <div id="mm-strip-chart" class="mm-strip-chart"></div>
 <p id="mm-strip-readout" class="chart-readout" aria-live="off"></p>
-<p class="chart-caption" data-note>Dashed grey: 200-day average. Shaded days: volatility in its 3-year top 10%. Green cone: one standard deviation for the next month, shown only while its written test passes.</p>
+<p class="chart-caption">Dashed grey: 200-day average. Shaded days: volatility in its 3-year top 10%. Green cone: one standard deviation for the next month, shown only while its written test passes.</p>
 </section>
 <section id="earnings-ahead" class="desk-panel earnings-panel" aria-labelledby="earnings-title" hidden><div class="desk-panel-heading"><div><h2 id="earnings-title">Upcoming earnings</h2><p id="earnings-summary"></p></div><span id="earnings-built" class="chart-caption"></span></div><div class="ea-filter" role="group" aria-label="Which companies"><button type="button" id="ea-all" class="on" aria-pressed="true">All</button><button type="button" id="ea-mine" aria-pressed="false">★ My watchlist</button></div><div class="ea-head" aria-hidden="true"><span>Week</span><span>Companies reporting</span><span>Shortlist</span><span>Largest by market cap</span></div><div id="earnings-weeks"></div><p id="earnings-note" class="chart-caption" data-note hidden></p></section>
 </div>
