@@ -38,8 +38,9 @@ const COLUMNS = {
 };
 const LEAD = { undervalued: "operating_earnings_yield_ev" };
 const SCORED = new Set(["composite", "growth", "strength"]);
-// Growth's score (growth-v2) averages these five percentiles inside the list;
-// the same average, ranked across the market, is the Shortlist's Profitability.
+// Growth's score (growth-v4) is the percentile inside the list of the average of
+// its available profitability percentiles (2 to 5 measures); the same average,
+// ranked across the market, is the Shortlist's Profitability.
 const PROFITABILITY_PARTS = [
   ["return_on_equity", "return on equity"],
   ["return_on_assets", "return on assets"],
@@ -704,8 +705,11 @@ function scoreInputs(screen, symbol) {
     if (!row?.parts) {
       return `Ranked by return on equity${has("roe") ? ` (${oneDecimal(f.roe, "level")})` : ""}; revenue growth is an entry gate, not the score.${now}`;
     }
+    const valid = PROFITABILITY_PARTS.map(([key]) => row.parts[key]).filter(Number.isFinite);
+    const avg = valid.length ? `${(valid.reduce((sum, v) => sum + v, 0) / valid.length).toFixed(1)} across ` : "";
+    const countLabel = `${valid.length} of ${PROFITABILITY_PARTS.length} ${valid.length === 1 ? "measure" : "measures"}`;
     const pieces = PROFITABILITY_PARTS.map(([key, label]) => `${label} ${Number.isFinite(row.parts[key]) ? row.parts[key].toFixed(1) : "none"}`);
-    return `Score ranks profitability inside Growth: the average of five percentiles, ${pieces.join(", ")}. Revenue growth is an entry gate, not the score.${now}`;
+    return `Score is the percentile inside Growth of the profitability average (${avg}${countLabel}): ${pieces.join(", ")}. Revenue growth is an entry gate, not the score.${now}`;
   }
   if (screen === "strength") {
     const now = [has("momentum_63") ? `63 sessions ${oneDecimal(f.momentum_63, "change")}` : "",
@@ -1307,7 +1311,7 @@ function listNote() {
   if (state.screen === "composite") {
     return "Forward test: each week's top 10 is recorded and checked against QQQ after 6 and 12 months.";
   }
-  if (state.screen === "growth") return "Score ranks profitability: five measures, each a percentile inside the list, averaged. Six months vs QQQ is the tape, not the rank.";
+  if (state.screen === "growth") return "Score is the percentile inside Growth of each company's profitability average (2–5 available measures). Six months vs QQQ is the tape, not the rank.";
   if (state.screen === "undervalued") return "Rank is operating income divided by EV. OI / equity cap is shown so leverage is visible; it is not the rank.";
   return "Recent price, not a forecast. Loss-making leaders are expected; broken statements stay on a price list.";
 }

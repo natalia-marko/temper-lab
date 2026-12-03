@@ -12,7 +12,7 @@
   const ACTIVE_ROLES = new Set(["site", "challenger", "side"]);
   const FILTERS = [["active", "Active"], ["all", "All"], ["site", "On the site"], ["challenger", "Challengers"],
     ["side", "Side tests"], ["stopped", "Stopped"], ["replaced", "Replaced"]];
-  const LISTS = { shortlist: { rule: "Shortlist", challenger: "60/40 order" }, growth: { rule: "Growth", challenger: "Growth v3" } };
+  const LISTS = { shortlist: { rule: "Shortlist", challenger: "60/40 order" }, growth: { rule: "Growth", challenger: null } };
   const SERIES_META = {
     shortlist: { label: "Shortlist", kind: "sl", color: "#1e6547" },
     growth: { label: "Growth", kind: "gr", color: "#2d5f8b" },
@@ -562,6 +562,11 @@
     }
     const shared = new Set(picks.challenger ? picks.rule.filter((s) => picks.challenger.includes(s)) : []);
     const primaryKind = state.list === "growth" ? "gr" : "sl";
+    if (!list.challenger) {
+      $("st-picks").replaceChildren(pickCard(names.rule, primaryKind, picks.rule, shared, picks.as_of));
+      $("st-shared").textContent = "";
+      return;
+    }
     $("st-picks").replaceChildren(
       pickCard(`${names.rule} (rule)`, primaryKind, picks.rule, shared, picks.as_of),
       pickCard(`${names.challenger} (challenger)`, "ch", picks.challenger, shared, picks.as_of));
@@ -584,19 +589,22 @@
       : "No weekly batches yet; the first batch is recorded at the next weekly run.";
 
     const sw = list.switch;
-    const board = [["Rule on the site", names.rule], ["Challenger, on paper", names.challenger]];
+    const board = [["Rule on the site", names.rule], ["Challenger, on paper", list.challenger ? names.challenger : "None active"]];
     if (sw) {
       board.push(["Switch rule written down", dayYear(sw.rule_written_at)], ["Windows counted", `${sw.counted} of ${NEEDED}`]);
       if (sw.counted) board.push(["Challenger wins", `${sw.challenger_wins} of ${sw.counted}`]);
       board.push(sw.decision ? ["Decision", sw.decision === "switch" ? `Switch to ${names.challenger}` : `Keep ${names.rule}`]
         : ["Earliest decision", dayYear(sw.earliest_decision)]);
-    } else board.push(["Windows", "No paired batches yet"]);
+    } else if (list.challenger) {
+      board.push(["Windows", "No paired batches yet"]);
+    }
     rows($("st-board"), board);
     $("st-windows").replaceChildren(...(sw ? sw.windows : []).map((w, i) => el("li", "", windowText(w, i, names))));
     const unit = sw && sw.month_end ? "month-end" : "week";
     $("st-switch").textContent = sw ? `Written rule: switch to ${names.challenger} only if it wins at least 2 of the first 3 `
       + `${sw.month_end ? "month-end " : ""}windows, each a pair of batches from the same ${unit}: ahead of ${names.rule} versus QQQ, `
-      + `and still ahead after dropping its single best stock. No other reason to switch.` : "";
+      + `and still ahead after dropping its single best stock. No other reason to switch.`
+      : (list.challenger ? "" : "No active challenger; earlier Growth versions (v1, v2, v3) are retired or stopped.");
 
     $("st-pass-title").textContent = `Does ${names.rule} itself beat QQQ?`;
     const finished = oldest ? oldest.exit_6m.slice(0, 10) <= data.as_of : false;
