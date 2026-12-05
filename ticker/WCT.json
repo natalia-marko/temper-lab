@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"684110f210451ee3","symbol":"WCT","data":{"volume":{"rows":{"WCT":[69995,0.3,14.87,0.513,0.856,0.0837,-0.1447]}},"funds":{"rows":{"WCT":[null,5,null,null,null,null,null,69046,558553,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"1d3344fc19ccd028","symbol":"WCT","data":{"volume":{"rows":{"WCT":[70497,1.35,15.06,0.701,0.854,0.0662,0.1111]}},"funds":{"rows":{"WCT":[null,5,null,null,null,null,null,69046,558553,false,0,[],[]]},"manager_names":{}}}}

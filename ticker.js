@@ -1588,6 +1588,56 @@ function financialsBox(c) {
   table.append(body);
   return section("Financials", `Research snapshot, week of ${longDay(r.as_of)}`, table);
 }
+function profitabilitySummary(rows) {
+  const available = rows.filter(r => num(r.profit_assets)).sort((a, b) => a.profit_assets - b.profit_assets);
+  if (available.length < 2) return null;
+  const mid = Math.floor(available.length / 2);
+  const median = (available[mid].profit_assets + available[Math.floor((available.length - 1) / 2)].profit_assets) / 2;
+  const weakest = available[0].profit_assets;
+  return { median, weakest, count: available.length, dates: available.filter(r => r.profit_assets === weakest).map(r => r.end) };
+}
+
+function businessHistoryBox(c) {
+  const h = c.quiet?.business_history;
+  const title = "Five-year business history";
+  if (!h?.rows?.length) return section(title, "", note(h?.reason || "Comparable annual readings are unavailable for this snapshot."));
+  const rows = h.rows;
+  const box = section(title, "Trailing 12 months at comparable fiscal dates");
+  const percent = v => num(v) ? pct(v, 2).replace(/^\+/, "") : "—";
+  const summary = profitabilitySummary(rows);
+  if (summary) {
+    box.append(facts([
+      ["Median operating profit/assets", percent(summary.median), `${summary.count} of 5 annual readings available`],
+      ["Weakest operating profit/assets", percent(summary.weakest), summary.dates.map(longDay).join(", ")],
+    ]));
+  } else {
+    box.append(note(h.profit_excluded ? "The asset-based profitability measure is excluded for this industry." :
+      "At least two profitability readings are needed to compare years."));
+  }
+  const wrap = el("div", "tk-history-scroll");
+  const table = el("table", "tk-history");
+  table.setAttribute("aria-label", "Annual operating profitability, operating cash flow and sales");
+  const head = el("thead"), labels = el("tr");
+  for (const label of ["Period end", "Operating profit / assets", "Operating cash flow", "Sales"]) {
+    const th = el("th", "", label); th.scope = "col"; labels.append(th);
+  }
+  head.append(labels);
+  const body = el("tbody");
+  for (const row of rows) {
+    const tr = el("tr");
+    const period = el("th", "", row.end ? longDay(row.end) : `Around ${longDay(row.target)}`);
+    period.scope = "row";
+    if (row.filed) period.append(el("small", "", `Filed ${longDay(row.filed)}`));
+    const profit = el("td", summary?.dates.includes(row.end) ? "tk-history-low" : "", percent(row.profit_assets));
+    tr.append(period, profit, el("td", "", num(row.operating_cash) ? money(row.operating_cash) : "—"),
+      el("td", "", num(row.sales) ? money(row.sales) : "—"));
+    body.append(tr);
+  }
+  table.append(head, body); wrap.append(table);
+  box.append(wrap, note("Operating profit is divided by period-end assets. Dashes mark unavailable figures. The weakest reading covers only the years shown."));
+  return box;
+}
+
 function quietFactsBox(c) {
   const q = c.quiet;
   const title = "What changed vs the same quarter last year";
@@ -2188,7 +2238,7 @@ function draw(shard) {
   document.title = `Temper Lab — ${c.symbol}`;
   const research = c.research
     ? band("tk-business", "The business", `Research snapshot, week of ${longDay(c.research.as_of)}`, "biz",
-      stack(financialsBox(c), quietFactsBox(c)), stack(fscoreBox(c), analystsBox(c)))
+      stack(financialsBox(c), quietFactsBox(c), businessHistoryBox(c)), stack(fscoreBox(c), analystsBox(c)))
     : [];
   out.replaceChildren(headerBox(c), ...[tapeBox(c), glanceBox(c)].filter(Boolean),
     ...band("tk-price", "Price and trading", "", "wide", priceBox(c), stack(volumeBox(c), insightsBox(c), shortBox(c))),
