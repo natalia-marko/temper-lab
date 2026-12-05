@@ -22,6 +22,10 @@
   if (queryMode) {
     try { localStorage.setItem(modeKey, queryMode); } catch (_) {}
   }
+  // Researcher view marks this browser as the owner's: Umami stops counting it (a phone has no console).
+  if (siteMode === '0') {
+    try { localStorage.setItem('umami.disabled', '1'); } catch (_) {}
+  }
   if (document.documentElement && document.documentElement.dataset) {
     document.documentElement.dataset.siteMode = siteMode;
   }
