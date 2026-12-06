@@ -86,7 +86,7 @@
   }
 
   function industryName(code) {
-    return state.labels.get(code) || `SIC ${code}`;
+    return state.labels.get(code) || (isV2(state.data) ? code : `SIC ${code}`);
   }
 
   function table(heads, rows) {
@@ -203,11 +203,12 @@
     const head = el("div", "bs-detail-head");
     const title = el("h2");
     title.append(tickerLink(row), document.createTextNode(` · ${row.company}`));
-    const metaParts = [
-      `Rank ${row.rank} of ${row.peers} in ${industryName(row.industry)} (SIC ${row.industry})`,
-      `statement to ${dayYear(row.period_end)}, filed ${dayYear(row.filed)}`,
-    ];
-    if (isV2(state.data) && finite(row.gross_margin)) {
+    const v2 = isV2(state.data);
+    const groupText = v2
+      ? `Rank ${row.rank} of ${row.peers} in ${industryName(row.industry)}${row.subindustry ? ` · ${row.subindustry}` : ""}${row.sic ? ` (SIC ${row.sic})` : ""}`
+      : `Rank ${row.rank} of ${row.peers} in ${industryName(row.industry)} (SIC ${row.industry})`;
+    const metaParts = [groupText, `statement to ${dayYear(row.period_end)}, filed ${dayYear(row.filed)}`];
+    if (v2 && finite(row.gross_margin)) {
       metaParts.push(`gross margin ${pct(row.gross_margin, 1)} (info only)`);
     }
     const meta = el("p", "bs-small", metaParts.join(" · "));
@@ -216,9 +217,7 @@
     head.append(title, meta);
 
     const checks = el("div", "bs-checks");
-    if (isV2(state.data)) {
-      const peerNote = row.peer_scope === "SIC2" ? `broader 2-digit sector (SIC ${String(row.industry).slice(0, 2)})`
-        : row.peer_scope === "SIC3" ? `industry (SIC ${row.industry})` : "peer group unavailable";
+    if (v2) {
       checks.append(
         checkBlock(row, "history", "1. Never lost money", [
           line("Operating profit, oldest year first: ", [row.oi4, row.oi3, row.oi2, row.oi1, row.oi0].map(millions).join(" → ")),
@@ -227,7 +226,7 @@
         checkBlock(row, "profit", "2. High, steady profit", [
           line("Profit for each dollar it owns, oldest year first: ", [row.profit2, row.profit1, row.profit0].map((x) => pct(x)).join(" → ")),
           line("Latest year compared with the two before: ", pct(row.retention, 0)),
-          line("Quarterly swing relative to profit level: ", `${pct(row.sigma_rel, 0)}; typical for ${peerNote}: ${pct(row.median_sigma_rel, 0)} (${row.observations ?? 0} quarters)`),
+          line("Quarterly swing relative to profit level: ", `${pct(row.sigma_rel, 0)}; peer group median ${pct(row.median_sigma_rel, 0)} (${row.observations ?? 0} quarters)`),
         ]),
         checkBlock(row, "cash", "3. Profit turns into cash", [
           line("Cash brought in by the business, oldest year first: ", [row.cash2, row.cash1, row.cash0].map(millions).join(" → ")),
@@ -285,8 +284,9 @@
   function syncVersionCopy(data) {
     const v2 = isV2(data);
     $("bs-lead").textContent = v2
-      ? "Every eligible company, ranked by operating profit per dollar of assets within its industry. Six checks show whether profit history, stability, cash, self-funding, debt and sales have held up. A profile to read, not a forecast."
+      ? "Every eligible company, ranked by operating profit per dollar of assets within its economic peer group. Six checks show whether profit history, stability, cash, self-funding, debt and sales have held up. A profile to read, not a forecast."
       : "Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.";
+    $("bs-industries-label").textContent = v2 ? "peer groups" : "industries";
     $("bs-allpass-label").textContent = v2 ? "pass all six checks" : "pass all three checks";
     $("bs-pass-label").textContent = v2 ? "Passes all six" : "Passes all three";
     $("bs-evidence-v1").hidden = v2;
@@ -298,6 +298,7 @@
   function render(data) {
     state.data = data;
     state.labels = new Map(data.industries.map((i) => [i.code, i.label]));
+    const v2 = isV2(data);
     syncVersionCopy(data);
     $("bs-week").textContent = `List of ${dayYear(data.list.as_of)}`;
     $("bs-next").textContent = `Built once a month, at the last weekly freeze.\nNext list: after the last freeze of ${monthName(data.list.next_month)}.`;
@@ -306,8 +307,8 @@
     $("bs-industries").textContent = data.counts.industries.toLocaleString("en-US");
     $("bs-allpass").textContent = data.counts.all_pass.toLocaleString("en-US");
     const select = $("bs-industry");
-    select.replaceChildren(new Option(`All industries (${data.counts.ranked.toLocaleString("en-US")})`, "all"),
-      ...data.industries.map((i) => new Option(`${i.label} · SIC ${i.code} (${i.count})`, i.code)));
+    select.replaceChildren(new Option(`${v2 ? "All peer groups" : "All industries"} (${data.counts.ranked.toLocaleString("en-US")})`, "all"),
+      ...data.industries.map((i) => new Option(v2 ? `${i.label} (${i.count})` : `${i.label} · SIC ${i.code} (${i.count})`, i.code)));
     select.value = state.industry;
     $("bs-status").hidden = true;
     $("bs-content").hidden = false;

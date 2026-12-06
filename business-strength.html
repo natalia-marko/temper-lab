@@ -44,14 +44,14 @@
         <div id="bs-content" hidden>
           <section class="bs-summary" aria-label="This month's list">
             <div class="bs-stat"><strong id="bs-ranked">—</strong><span>companies ranked</span></div>
-            <div class="bs-stat"><strong id="bs-industries">—</strong><span>industries</span></div>
+            <div class="bs-stat"><strong id="bs-industries">—</strong><span id="bs-industries-label">industries</span></div>
             <div class="bs-stat bs-stat-pass"><strong id="bs-allpass">—</strong><span id="bs-allpass-label">pass all three checks</span></div>
           </section>
 
           <section id="bs-evidence-v1" class="surface bs-evidence" aria-labelledby="bs-evidence-title">
             <h2 id="bs-evidence-title">What the past shows</h2>
-            <p data-public-only>In past years, companies that passed all three checks saw their profit drop by half less often than similar companies in their industry that did not: 12 out of 100, against 22 out of 100, within two years. But picking them instead of the industry’s most profitable company did not help: the most profitable one usually held up better. This has not yet been checked on new data.</p>
-            <p data-researcher-only>Among companies in the same industry with nearly the same profitability, those passing all three checks saw operating profit halve less often over the next two years: <strong>12.0% against 21.7%</strong> (424 pairs picked from December 2022 to January 2024). Choosing a passing company over the industry’s most profitable one did not help: the most profitable stayed strong more often (<strong>125 of 168 against 91 of 168</strong>). These are retrospective tests on survivors; new data has not confirmed them yet.</p>
+            <p data-public-only>Start with profitability rank, then use the checks as a tie-breaker. In past years, when two companies in the same industry were equally profitable, the one passing all three checks saw its profit drop by half less often over the next two years: <strong>12 out of 100</strong>, against <strong>22 out of 100</strong>. Skipping an industry’s #1 earner just to pick a less profitable company that passed all three did not work — the bigger profit lead held up more often. These are past results, not yet checked on new data.</p>
+            <p data-researcher-only>Start with within-industry profitability rank, then use the three checks to separate similarly profitable peers. Among same-industry peers within 2 percentage points of operating profit/assets, passers saw operating profit halve less often over the next two years: <strong>12.0% vs 21.7%</strong> (424 pairs, Dec 2022–Jan 2024). Replacing an industry’s #1 earner with a lower-ranked passer did not help — the higher starting profitability stayed strong more often (<strong>125 of 168 vs 91 of 168</strong>). Retrospective tests on survivors; not yet confirmed on new data.</p>
           </section>
 
           <section id="bs-evidence-v2" class="surface bs-evidence" aria-labelledby="bs-origin-title" hidden>
@@ -88,10 +88,10 @@
               <li><strong>Dates.</strong> Only filings dated on or before the freeze are used. Each list is saved once and never changed.</li>
             </ul>
             <ul id="bs-rules-v2" hidden>
-              <li><strong>Who is ranked.</strong> Companies passing the site’s liquidity rule on the month’s last weekly freeze, with a dated 3-digit SEC industry (financial industries excluded) and a checked statement at most 300 days old with operating income and positive assets. Losses and gaps in older years still get a rank.</li>
-              <li><strong>Rank.</strong> Trailing 12-month operating income divided by period-end assets, within the 3-digit industry. Ties share the higher rank. (Return on equity or capital breaks for companies with negative equity.)</li>
+              <li><strong>Who is ranked.</strong> Companies passing the site’s liquidity rule on the month’s last weekly freeze, mapped from their dated 4-digit SEC SIC code into 19 economic peer groups (financials, REITs, blank-check SPACs and funds excluded), with a checked statement at most 300 days old showing operating income and positive assets. Losses and gaps in older years still get a rank.</li>
+              <li><strong>Peer groups &amp; rank.</strong> Every company is ranked by trailing 12-month operating income divided by period-end assets inside its economic peer group (aligned with Temper Lab’s site-wide sectors, so no company is ranked 1 of 1 in a sparse SIC bucket). Ties share the higher rank. (Return on equity or capital breaks for companies with negative equity.)</li>
               <li><strong>1. Never lost money: Pass</strong> when trailing operating profit was strictly positive in each of the last five annual readings.</li>
-              <li><strong>2. High, steady profit: Pass</strong> when profit/assets was positive and at or above the peer median at all three annual readings (3-digit SIC, falling back to 2-digit SIC when fewer than six peers exist), the latest kept at least 80% of the two before, and quarterly earnings swings relative to profit level were no wider than the peer median (6–16 quarters in four years).</li>
+              <li><strong>2. High, steady profit: Pass</strong> when profit/assets was positive and at or above the peer group median at all three annual readings, the latest kept at least 80% of the two before, and quarterly earnings swings relative to profit level were no wider than the peer group median (6–16 quarters in four years).</li>
               <li><strong>3. Profit turns into cash: Pass</strong> when operating cash flow was positive in each of the three years and its three-year total covered at least 80% of positive three-year net income.</li>
               <li><strong>4. Pays for itself: Pass</strong> when free cash flow (operating cash flow minus capital spending) was strictly positive in each of the last three years.</li>
               <li><strong>5. Low debt: Pass</strong> when cash is at least interest-bearing debt (net cash), or operating profit is at least 6× interest expense with net debt no more than 3× operating profit (when debt is reported), or net debt is at most 2× operating profit when interest expense is not reported.</li>
@@ -109,6 +109,6 @@
     </div>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./business-strength.js?v=e8f9d2f61d32"></script>
+    <script src="./business-strength.js?v=9eef6bb22324"></script>
   </body>
 </html>
