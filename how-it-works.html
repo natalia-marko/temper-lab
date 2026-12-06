@@ -19,6 +19,7 @@
         <nav class="site-nav" aria-label="Temper Lab pages">
           <a href="./market-mood.html">Market mood</a>
           <a href="./">Research Lab</a>
+          <a href="./business-strength.html">Business strength</a>
           <a href="./screener-tests.html">Screener tests</a>
           <a href="./ticker.html">Ticker</a>
           <a href="./analyst-ratings.html">Analyst ratings</a>
@@ -47,6 +48,11 @@
         <!-- Both modes share each published entry. For a ranking change include the first
              affected snapshot and whether earlier lists were recalculated. -->
         <section class="surface how-section how-updates" aria-label="Updates">
+          <article>
+            <h2><time datetime="2026-12-05">5 December 2026</time></h2>
+            <p>New page: <a href="./business-strength.html">Business strength</a> ranks every eligible company by operating profit per dollar of assets within its industry, with three checks on profit stability, operating cash flow and sales. Tick “Passes all three” to see the companies passing every check. The list changes once a month.</p>
+            <p data-researcher-only>The first list is notebook 14’s freeze of 27 Nov 2026. Each later list is saved at the month’s last weekly freeze and never changed. The checks are a research profile, not a tested buy rule.</p>
+          </article>
           <article>
             <h2><time datetime="2026-12-01">1 December 2026</time></h2>
             <p>On <a href="./market-mood.html">Market mood</a>, the index chart opens on QQQ. Switch to SPY to compare the two over the same 3- or 12-month window.</p>
@@ -82,6 +88,7 @@
               <tbody>
                 <tr><th scope="row"><a href="./market-mood.html">Market mood</a></th><td>Overall market direction, volatility context, and how the current lists line up across sectors and trends.</td></tr>
                 <tr class="how-key"><th scope="row"><a href="./">Research Lab</a></th><td>The main screening lists for large, liquid US stocks: <strong>Shortlist</strong> (combining momentum, profitability, and valuation), <strong>Growth</strong> (profitable fast-growing companies), and <strong>Cheap</strong> (operating earnings relative to enterprise value).</td></tr>
+                <tr><th scope="row"><a href="./business-strength.html">Business strength</a></th><td>A monthly ranking of companies by operating profit per dollar of assets within their industry, with Pass, Flag or Unknown on profit stability, operating cash flow and sales.</td></tr>
                 <tr><th scope="row"><a href="./screener-tests.html">Screener tests</a></th><td>Public forward tracking of the screener rules over 6- and 12-month windows alongside benchmark comparisons.</td></tr>
                 <tr><th scope="row"><a href="./ticker.html">Ticker</a></th><td>A single-company research sheet combining price history, financial quality checks, institutional fund holdings, and recent filings.</td></tr>
                 <tr><th scope="row"><a href="./analyst-ratings.html">Analyst ratings</a></th><td>Consensus analyst ratings and price targets for companies on the current screening lists.</td></tr>
@@ -98,7 +105,7 @@
               <tbody>
                 <tr><th scope="row">Weekly (weekends)</th><td>Stock prices, company financials, Research lists, Market mood, Analyst ratings, and Screener tests.</td></tr>
                 <tr><th scope="row">Twice a week</th><td>Insider and 5%+ ownership filings (Insights), upcoming earnings dates, and FINRA short interest as new reports publish.</td></tr>
-                <tr><th scope="row">Monthly</th><td>Month-end trend status and monthly forward-test cohorts.</td></tr>
+                <tr><th scope="row">Monthly</th><td>Month-end trend status, the Business strength list, and monthly forward-test cohorts.</td></tr>
                 <tr><th scope="row">Quarterly</th><td>Institutional fund holdings (13F filings).</td></tr>
               </tbody>
             </table></div>
@@ -161,6 +168,7 @@
                 <tr><th scope="row">Next results</th><td>Tuesday and Friday</td><td>Yahoo's earnings calendar, four weeks ahead; the column heading gives the last date covered. A later date is not shown yet.</td></tr>
                 <tr><th scope="row">Ticker</th><td>Saturday; insiders and 5%+ holders Tuesday and Friday; funds quarterly</td><td>Yahoo prices, SEC filings (with 12-month and 3-month chart markers and 21-day Insights activity), SEC 13F data sets, and a one-page PNG/text report card.</td></tr>
                 <tr><th scope="row">Analyst ratings</th><td>Saturday</td><td>Yahoo analyst summaries and price targets, dated when they were collected, for every company on the Hot tape, Growth and Cheap lists.</td></tr>
+                <tr><th scope="row">Business strength</th><td>After each month's last weekly freeze</td><td>SEC filings dated on or before that Friday: trailing operating income, assets, operating cash flow, net income and sales. Each list is saved once; the other Saturdays show the latest saved list.</td></tr>
                 <tr><th scope="row">Screener tests</th><td>Saturday</td><td>The forward tests recorded in the weekly job (every rule written down, with its batches and dates) and the Shortlist backtest windows from the weekly comparison report. Results appear only when a batch is sold, 6 and 12 months after purchase.</td></tr>
                 <tr><th scope="row">Market mood</th><td>Saturday</td><td>Market desk: Friday's closes and the Cboe VIX and VXN. List check: the same lists' sectors, month-end trend, changes since the last month-end freeze, results dates from Yahoo's calendar, and the forward tests' status.</td></tr>
                 <tr><th scope="row">Insights</th><td>Tuesday and Friday</td><td>SEC Forms 3, 4 and 5 (insiders) and Schedules 13D and 13G (5%+ holders).</td></tr>
@@ -199,6 +207,7 @@
               <li><strong>Short interest:</strong> lightly shorted stocks (days to cover) led, and heavily shorted ones trailed, stocks of similar size over six months (2023–26).</li>
               <li><strong>Profitability and negative equity:</strong> Growth ranks on five measures (return on equity, return on assets, and operating income, cash flow and gross profit to assets), not on return on equity alone, which rewards thin equity; on 2021–26 data it ranked as well, with less leverage. Excluding negative-equity companies from the Shortlist cost no return across 216 weekly cohorts (2022–26).</li>
               <li><strong>What did not pass:</strong> <strong>F-Score</strong>, 13F fund holder counts, insider buys (officers and directors, 2023–26: no edge over other eligible stocks after 6 months) and post-earnings drift did not pass their tests, so they are shown as checklists or facts only. Learned-pattern and tabular rankers (chart/temporal CNNs, Kronos-small, TabPFN-v2, LightGBM) neither beat simple 12–1 momentum nor improved ordering inside momentum's top fifth, so no AI ranker is on the site. Jev, an AI read of each Shortlist company's latest earnings release, matched the market's 3-day reaction but showed no edge after it (440 releases, 2023–25), so its page and weekly reads were removed on 13 Nov 2026.</li>
+              <li><strong>Business strength:</strong> among companies in the same industry with nearly the same profitability, those passing all three checks saw operating profit halve less often over the next two years (12.0% against 21.7%, 424 pairs, 2022–24). Choosing a passing company over the industry's most profitable one did not help. These tests looked back at companies that still exist and have not been confirmed on new data, so the page is a profile, not a list to buy.</li>
               <li><strong>Forward tests:</strong> each Saturday's first ten on Growth and the Shortlist are recorded, beside the Shortlist's paper challengers (a 60/40 strength–ROE order and a 52-week-high order of the same Shortlist members; an earlier Growth v3 challenger was stopped on 1 Dec 2026 after Growth v4 adopted the non-financial exclusion with stronger five-measure results). Challengers replace a list only by a rule written down in advance. Each month-end also records the top ten and top twenty by 12–1 momentum and two side tests: Beneish M-score and net operating assets (a third, Jev's reading of the financial statements, was stopped on 13 Nov 2026). Of these, only Growth and the Shortlist are on the site as lists. All are checked against QQQ after 6 and 12 months, all but the side tests against SPY too. <a href="./screener-tests.html">Screener tests</a> lists every one, stopped and replaced versions included, with its written rule and dates.</li>
             </ul>
             <p class="how-note">Past results, not a forecast, and not a buy or sell call.</p>
@@ -208,7 +217,7 @@
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com" data-umami-event="contact-email">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" data-umami-event="contact-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
     </div>
-    <script src="./watchlist.js?v=b51a0f782ae3"></script>
+    <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
     <script src="./how-it-works.js?v=1ca43f5df527"></script>
   </body>
