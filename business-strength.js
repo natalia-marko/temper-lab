@@ -1,11 +1,21 @@
 /* Business strength: the month-end list (share/business-strength.json, tools/build_business_strength.py).
-   Ranking within each industry by operating profit / assets; three checks as Pass / Flag / Unknown;
-   "Passes all three" only hides rows and never changes a rank. Text-only DOM. */
+   Ranking within each industry by operating profit / assets; three checks (v1, frozen 27 Nov 2026)
+   or six checks (v2, Dec 2026 onward) as Pass / Flag / Unknown; the pass filter only hides rows
+   and never changes a rank. Text-only DOM. */
 (() => {
-  const SCHEMA = "business-strength-1";
+  const SCHEMA_V1 = "business-strength-1";
+  const SCHEMA_V2 = "business-strength-2";
   const PAGE = 60;
   const STATUS = ["Pass", "Flag", "Unknown"];
-  const CHECKS = [["profit", "Profit & stability"], ["cash", "Cash"], ["sales", "Sales"]];
+  const CHECKS_V1 = [["profit", "Profit & stability"], ["cash", "Cash"], ["sales", "Sales"]];
+  const CHECKS_V2 = [
+    ["history", "Never lost"],
+    ["profit", "High, steady profit"],
+    ["cash", "Turns to cash"],
+    ["fcf", "Pays for itself"],
+    ["debt", "Low debt"],
+    ["sales", "Sales holding up"],
+  ];
   const state = { data: null, industry: "all", passOnly: false, query: "", limit: PAGE, active: null, labels: new Map() };
   const $ = (id) => document.getElementById(id);
 
@@ -15,9 +25,17 @@
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   }
+  const isV2 = (data) => Boolean(data && data.schema === SCHEMA_V2);
+  const checksFor = (data) => (isV2(data) ? CHECKS_V2 : CHECKS_V1);
   const finite = (x) => typeof x === "number" && Number.isFinite(x);
   const pct = (x, digits = 2) => (finite(x) ? `${(100 * x).toFixed(digits)}%` : "—");
-  const millions = (x) => (finite(x) ? `$${x.toLocaleString("en-US", { maximumFractionDigits: Math.abs(x) < 100 ? 1 : 0 })}m` : "—");
+  const mult = (x, digits = 1) => (finite(x) ? `${x.toFixed(digits)}×` : "—");
+  const millions = (x) => {
+    if (!finite(x)) return "—";
+    const sign = x < 0 ? "−" : "";
+    const abs = Math.abs(x);
+    return `${sign}$${abs.toLocaleString("en-US", { maximumFractionDigits: abs < 100 ? 1 : 0 })}m`;
+  };
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   function dayYear(iso) {
@@ -30,7 +48,7 @@
   }
 
   function checkFile(data, release) {
-    if (!data || data.schema !== SCHEMA || !Array.isArray(data.rows) || !data.list || !Array.isArray(data.industries)) {
+    if (!data || (data.schema !== SCHEMA_V1 && data.schema !== SCHEMA_V2) || !Array.isArray(data.rows) || !data.list || !Array.isArray(data.industries)) {
       return "The business strength snapshot is in an unknown format.";
     }
     if (release && (release.run_id !== data.desk_run_id || release.as_of !== data.as_of)) {
@@ -82,6 +100,18 @@
     return t;
   }
 
+  function headsFor(data) {
+    return [
+      { label: "", className: "bs-star" },
+      { label: "Ticker" },
+      { label: "Company" },
+      { label: "Industry", className: "bs-ind" },
+      { label: "Rank", className: "bs-num" },
+      { label: "Profit / assets", className: "bs-num" },
+      ...checksFor(data).map(([, label]) => ({ label })),
+    ];
+  }
+
   function boardRow(row) {
     const tr = el("tr", row.symbol === state.active ? "on" : "");
     const star = el("td", "bs-star");
@@ -96,26 +126,23 @@
     ticker.append(tickerLink(row));
     const cells = [star, ticker, company, el("td", "bs-ind", industryName(row.industry)),
       el("td", "bs-num", `${row.rank} of ${row.peers}`), el("td", "bs-num", pct(row.profit0))];
-    for (const [key] of CHECKS) { const td = el("td"); td.append(badge(row[key])); cells.push(td); }
+    for (const [key] of checksFor(state.data)) { const td = el("td"); td.append(badge(row[key])); cells.push(td); }
     tr.append(...cells);
     return tr;
   }
-
-  const HEADS = [{ label: "", className: "bs-star" }, { label: "Ticker" }, { label: "Company" }, { label: "Industry", className: "bs-ind" },
-    { label: "Rank", className: "bs-num" }, { label: "Profit / assets", className: "bs-num" },
-    { label: "Profit & stability" }, { label: "Cash" }, { label: "Sales" }];
 
   function renderBoard() {
     const rows = visibleRows(state.data, state);
     const shown = rows.slice(0, state.limit);
     const scope = state.industry === "all" ? "all industries" : industryName(state.industry);
+    const allWord = isV2(state.data) ? "all six" : "all three";
     $("bs-count").textContent = rows.length
-      ? `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "company" : "companies"} in ${scope}${state.passOnly ? " passing all three" : ""}. Ranks are within each industry and never change with the filter.`
+      ? `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "company" : "companies"} in ${scope}${state.passOnly ? ` passing ${allWord}` : ""}. Ranks are within each industry and never change with the filter.`
       : "";
     if (!rows.length) {
-      $("bs-table").replaceChildren(el("p", "bs-empty", state.passOnly ? "No company here passes all three checks." : "No company matches."));
+      $("bs-table").replaceChildren(el("p", "bs-empty", state.passOnly ? `No company here passes ${allWord} checks.` : "No company matches."));
     } else {
-      $("bs-table").replaceChildren(table(HEADS, shown.map(boardRow)));
+      $("bs-table").replaceChildren(table(headsFor(state.data), shown.map(boardRow)));
     }
     const more = $("bs-more");
     more.hidden = rows.length <= PAGE;
@@ -156,6 +183,19 @@
     return a;
   }
 
+  function debtSummary(row) {
+    const lines = [
+      line("Cash vs interest-bearing debt: ", `${millions(row.cash_balance)} cash · ${millions(row.interest_bearing_debt)} debt`),
+    ];
+    if (finite(row.net_debt) && row.net_debt <= 0) {
+      lines.push(line("Net cash position: ", `${millions(-row.net_debt)} more cash than debt`));
+    } else {
+      lines.push(line("Operating profit to interest expense: ", finite(row.interest_cover) ? mult(row.interest_cover) : "interest not separately reported"));
+      lines.push(line("Net debt to operating profit: ", finite(row.net_debt_to_ebit) ? mult(row.net_debt_to_ebit) : "—"));
+    }
+    return lines;
+  }
+
   function renderDetail() {
     const box = $("bs-detail");
     const row = state.data.rows.find((r) => r.symbol === state.active);
@@ -163,34 +203,74 @@
     const head = el("div", "bs-detail-head");
     const title = el("h2");
     title.append(tickerLink(row), document.createTextNode(` · ${row.company}`));
-    const meta = el("p", "bs-small", `Rank ${row.rank} of ${row.peers} in ${industryName(row.industry)} (SIC ${row.industry}) · statement to ${dayYear(row.period_end)}, filed ${dayYear(row.filed)}`);
+    const metaParts = [
+      `Rank ${row.rank} of ${row.peers} in ${industryName(row.industry)} (SIC ${row.industry})`,
+      `statement to ${dayYear(row.period_end)}, filed ${dayYear(row.filed)}`,
+    ];
+    if (isV2(state.data) && finite(row.gross_margin)) {
+      metaParts.push(`gross margin ${pct(row.gross_margin, 1)} (info only)`);
+    }
+    const meta = el("p", "bs-small", metaParts.join(" · "));
     const link = secLink(row);
     if (link) meta.append(document.createTextNode(" · "), link);
     head.append(title, meta);
 
     const checks = el("div", "bs-checks");
-    checks.append(
-      checkBlock(row, "profit", "Profit & stability", [
-        line("Profit / assets, oldest first: ", [row.profit2, row.profit1, row.profit0].map((x) => pct(x)).join(" → ")),
-        line("Kept of the two years before: ", pct(row.retention, 0)),
-        line("Quarterly earnings variability: ", `${pct(row.sigma)} over ${row.observations ?? 0} quarters (industry median ${pct(row.median_sigma)})`),
-      ]),
-      checkBlock(row, "cash", "Cash", [
-        line("Operating cash flow, oldest first: ", [row.cash2, row.cash1, row.cash0].map(millions).join(" → ")),
-        line("Net income, oldest first: ", [row.net2, row.net1, row.net0].map(millions).join(" → ")),
-        line("Three-year cash / net income: ", finite(row.conversion) ? `${row.conversion.toFixed(2)}×` : "not defined"),
-        line("Capital spending / latest operating cash: ", `${pct(row.capex_share, 0)}${row.capex_note ? ` (${row.capex_note})` : ""}`),
-      ]),
-      checkBlock(row, "sales", "Sales", [
-        line("Sales, oldest first: ", [row.sales3, row.sales2, row.sales1, row.sales0].map(millions).join(" → ")),
-        line("Annualized growth: ", pct(row.sales_trend, 1)),
-        line("Worst year: ", pct(row.worst, 1)),
-      ]));
+    if (isV2(state.data)) {
+      const peerNote = row.peer_scope === "SIC2" ? `broader 2-digit sector (SIC ${String(row.industry).slice(0, 2)})`
+        : row.peer_scope === "SIC3" ? `industry (SIC ${row.industry})` : "peer group unavailable";
+      checks.append(
+        checkBlock(row, "history", "1. Never lost money", [
+          line("Operating profit, oldest year first: ", [row.oi4, row.oi3, row.oi2, row.oi1, row.oi0].map(millions).join(" → ")),
+          line("Positive years in last five: ", `${row.oi_positive_years ?? 0} of ${row.oi_observed_years ?? 0} observed`),
+        ]),
+        checkBlock(row, "profit", "2. High, steady profit", [
+          line("Profit for each dollar it owns, oldest year first: ", [row.profit2, row.profit1, row.profit0].map((x) => pct(x)).join(" → ")),
+          line("Latest year compared with the two before: ", pct(row.retention, 0)),
+          line("Quarterly swing relative to profit level: ", `${pct(row.sigma_rel, 0)}; typical for ${peerNote}: ${pct(row.median_sigma_rel, 0)} (${row.observations ?? 0} quarters)`),
+        ]),
+        checkBlock(row, "cash", "3. Profit turns into cash", [
+          line("Cash brought in by the business, oldest year first: ", [row.cash2, row.cash1, row.cash0].map(millions).join(" → ")),
+          line("Reported profit (net income), oldest year first: ", [row.net2, row.net1, row.net0].map(millions).join(" → ")),
+          line("Cash brought in for each dollar of profit, three years: ", finite(row.conversion) ? `${row.conversion.toFixed(2)}×` : "not defined"),
+        ]),
+        checkBlock(row, "fcf", "4. Pays for itself", [
+          line("Cash left after equipment spending, oldest year first: ", [row.fcf2, row.fcf1, row.fcf0].map(millions).join(" → ")),
+          line("Capital spending, oldest year first: ", [row.capex2, row.capex1, row.capex0].map(millions).join(" → ")),
+          line("Three-year free cash flow total: ", millions(row.fcf_sum)),
+        ]),
+        checkBlock(row, "debt", "5. Low debt", debtSummary(row)),
+        checkBlock(row, "sales", "6. Sales holding up", [
+          line("Sales, oldest year first: ", [row.sales3, row.sales2, row.sales1, row.sales0].map(millions).join(" → ")),
+          line("Growth per year, last three years: ", pct(row.sales_trend, 1)),
+          line("Worst single year: ", pct(row.worst, 1)),
+        ]),
+      );
+    } else {
+      checks.append(
+        checkBlock(row, "profit", "Profit & stability", [
+          line("Profit for each dollar it owns, oldest year first: ", [row.profit2, row.profit1, row.profit0].map((x) => pct(x)).join(" → ")),
+          line("Latest year compared with the two before: ", pct(row.retention, 0)),
+          line("How much quarterly profit swings: ", `${pct(row.sigma)}; typical in its industry ${pct(row.median_sigma)} (${row.observations ?? 0} quarters)`),
+        ]),
+        checkBlock(row, "cash", "Cash", [
+          line("Cash brought in by the business, oldest year first: ", [row.cash2, row.cash1, row.cash0].map(millions).join(" → ")),
+          line("Reported profit (net income), oldest year first: ", [row.net2, row.net1, row.net0].map(millions).join(" → ")),
+          line("Cash brought in for each dollar of profit, three years: ", finite(row.conversion) ? `${row.conversion.toFixed(2)}×` : "not defined"),
+          line("Share of that cash spent on equipment and buildings: ", `${pct(row.capex_share, 0)}${row.capex_note ? ` (${row.capex_note})` : ""}`),
+        ]),
+        checkBlock(row, "sales", "Sales", [
+          line("Sales, oldest year first: ", [row.sales3, row.sales2, row.sales1, row.sales0].map(millions).join(" → ")),
+          line("Growth per year, last three years: ", pct(row.sales_trend, 1)),
+          line("Worst single year: ", pct(row.worst, 1)),
+        ]),
+      );
+    }
 
     const peers = peersOf(state.data, row);
     const peerBox = el("div", "bs-peers");
     peerBox.append(el("h3", "", `Same industry, within 2 percentage points of ${row.symbol}`));
-    peerBox.append(peers.length ? table(HEADS, peers.map(boardRow)) : el("p", "bs-small", "No other company in this band."));
+    peerBox.append(peers.length ? table(headsFor(state.data), peers.map(boardRow)) : el("p", "bs-small", "No other company in this band."));
     box.replaceChildren(head, checks, peerBox);
     box.hidden = false;
   }
@@ -202,9 +282,23 @@
     if (scroll) $("bs-detail").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  function syncVersionCopy(data) {
+    const v2 = isV2(data);
+    $("bs-lead").textContent = v2
+      ? "Every eligible company, ranked by operating profit per dollar of assets within its industry. Six checks show whether profit history, stability, cash, self-funding, debt and sales have held up. A profile to read, not a forecast."
+      : "Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.";
+    $("bs-allpass-label").textContent = v2 ? "pass all six checks" : "pass all three checks";
+    $("bs-pass-label").textContent = v2 ? "Passes all six" : "Passes all three";
+    $("bs-evidence-v1").hidden = v2;
+    $("bs-evidence-v2").hidden = !v2;
+    $("bs-rules-v1").hidden = v2;
+    $("bs-rules-v2").hidden = !v2;
+  }
+
   function render(data) {
     state.data = data;
     state.labels = new Map(data.industries.map((i) => [i.code, i.label]));
+    syncVersionCopy(data);
     $("bs-week").textContent = `List of ${dayYear(data.list.as_of)}`;
     $("bs-next").textContent = `Built once a month, at the last weekly freeze.\nNext list: after the last freeze of ${monthName(data.list.next_month)}.`;
     $("aside-week").textContent = dayYear(data.as_of);
@@ -258,7 +352,7 @@
     }
   }
 
-  globalThis.TLBusinessStrength = { state, STATUS, checkFile, visibleRows, peersOf, dayYear, monthName, pct, millions, render, fail };
+  globalThis.TLBusinessStrength = { state, STATUS, checkFile, visibleRows, peersOf, dayYear, monthName, pct, mult, millions, render, fail };
   if (typeof document !== "undefined" && document.getElementById && document.getElementById("bs-content")) {
     wire();
     void start();
