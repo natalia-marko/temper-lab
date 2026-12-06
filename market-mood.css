@@ -87,6 +87,9 @@
 .mm-map-chart .mm-pill-text.up { fill: #123f2c; }
 .mm-map-chart .mm-pill-text.down { fill: #5a3305; }
 .mm-short-dot { stroke: #fff; stroke-width: 1px; }
+.mm-pill.hot { stroke: #1d2b24; stroke-width: 1.5px; }
+.mm-tip rect { fill: #1d2b24; }
+.mm-map-chart .mm-tip text { fill: #fff; font-size: 11px; font-weight: 600; }
 .mm-leader { stroke: #9fb0a5; stroke-width: 1.2px; }
 .mm-leader.up { stroke: #1e6547; }
 .mm-leader.down { stroke: #c98a2e; }

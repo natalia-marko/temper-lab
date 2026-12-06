@@ -490,6 +490,28 @@ function axisTicks([lo, hi]) {
   return ticks;
 }
 
+// The Shortlist view's frame follows its names each week (Natalia, 6 Dec 2026): for each return it
+// covers the Shortlist's 2nd–98th percentile, the two funds and the median stock, rounded out to 25%,
+// and is never smaller than −20% to +60%. Other stocks outside it are not drawn; the few names beyond
+// it sit on the edge as arrows. Your lists and All stocks keep the percentile frame above.
+const SHORTLIST_MIN_FRAME = [-0.2, 0.6];
+
+function shortlistRange(values, anchors = []) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const at = p => sorted[Math.round(p * (sorted.length - 1))];
+  const fixed = anchors.filter(Number.isFinite);
+  const lo = Math.min(at(0.02), ...fixed), hi = Math.max(at(0.98), ...fixed);
+  return [lo < SHORTLIST_MIN_FRAME[0] ? Math.floor(lo * 4 + 1e-9) / 4 : SHORTLIST_MIN_FRAME[0],
+    hi > SHORTLIST_MIN_FRAME[1] ? Math.ceil(hi * 4 - 1e-9) / 4 : SHORTLIST_MIN_FRAME[1]];
+}
+
+// A cropped frame also names its lower edge, so the reader sees where it starts.
+function frameTicks(range, cropped) {
+  const ticks = axisTicks(range);
+  return cropped && ticks[0] > range[0] ? [range[0], ...ticks] : ticks;
+}
+
 function roundPercent(value) {
   return `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(Math.round(value * 100))}%`;
 }
@@ -538,6 +560,18 @@ function textWidth(text, size, weight = 600) {
 // Labels beside their points: every candidate spot around a point is scored for overlap with
 // other labels, points and fixed text, for sitting nearer another point than its own, and for
 // distance; then each label in turn moves to its cheapest spot until nothing improves.
+// True when any Shortlist label (from index `from` onward) touches another label, another point or
+// a corner name. Marks before `from` (QQQ, SPY, Median stock) stay on the plot either way, so a
+// clash between two marks alone must not drop the Shortlist labels.
+function labelsClash(items, boxes, obstacles, from = 0) {
+  const hit = (a, b) => Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) + 0.5 && Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y) + 0.5;
+  return boxes.some((a, i) => i >= from && (
+    boxes.some((c, j) => j !== i && hit(a, c))
+    || items.some((it, j) => j !== i && hit(a, { x: it.ax - it.r, y: it.ay - it.r, w: it.r * 2, h: it.r * 2 }))
+    || obstacles.some(o => hit(a, o))
+  ));
+}
+
 function placeLabels(items, obstacles, bounds) {
   const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
     * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -615,7 +649,15 @@ function renderMap() {
     $('mm-map-caption').textContent = '';
     return;
   }
-  const xr = axisRange(rows.map(row => row.x)), yr = axisRange(rows.map(row => row.y));
+  // The two funds and the median stock: drawn as diamonds, and always inside the Shortlist's frame.
+  const b = mood.breadth || {};
+  const anchors = [[mood.indices?.QQQ?.return_252, mood.indices?.QQQ?.return_63],
+    [mood.indices?.SPY?.return_252, mood.indices?.SPY?.return_63], [b.median_252, b.median_63]]
+    .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  const cropped = view === 'shortlist' && rows.some(row => row.short);
+  const named = cropped ? rows.filter(row => row.short) : [];
+  const xr = cropped ? shortlistRange(named.map(row => row.x), anchors.map(([x]) => x)) : axisRange(rows.map(row => row.x));
+  const yr = cropped ? shortlistRange(named.map(row => row.y), anchors.map(([, y]) => y)) : axisRange(rows.map(row => row.y));
   const W = Math.max(280, target.getBoundingClientRect().width || 640);
   const H = Math.round(Math.min(560, Math.max(280, W * 0.62)));
   const m = { l: 42, r: 10, t: 8, b: 24 };
@@ -625,14 +667,14 @@ function renderMap() {
   const counts = quadrantCounts(rows);
   const svg = svgElement(target, 'svg', {
     viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': `Scatter of ${rows.length.toLocaleString()} eligible stocks, 12-month return across and 3-month return up: `
+    'aria-label': `Scatter of ${rows.length.toLocaleString()} eligible stocks${cropped ? ', cropped to the Shortlist' : ''}, 12-month return across and 3-month return up: `
       + QUADRANTS.map(([key, label]) => `${label.toLowerCase()} ${counts[key]}`).join(', ') + '.',
   });
-  for (const tick of axisTicks(xr)) {
+  for (const tick of frameTicks(xr, cropped)) {
     svgElement(svg, 'line', { x1: sx(tick), x2: sx(tick), y1: m.t, y2: H - m.b, class: tick === 0 ? 'chart-zero' : 'chart-grid' });
     svgElement(svg, 'text', { x: sx(tick), y: H - 6, 'text-anchor': 'middle' }, tick === 0 ? '0' : roundPercent(tick));
   }
-  for (const tick of axisTicks(yr)) {
+  for (const tick of frameTicks(yr, cropped)) {
     svgElement(svg, 'line', { x1: m.l, x2: W - m.r, y1: sy(tick), y2: sy(tick), class: tick === 0 ? 'chart-zero' : 'chart-grid' });
     svgElement(svg, 'text', { x: m.l - 6, y: sy(tick) + 4, 'text-anchor': 'end' }, tick === 0 ? '0' : roundPercent(tick));
   }
@@ -640,43 +682,62 @@ function renderMap() {
   const big = row => view === 'shortlist' && row.short;
   const ordered = rows.slice().sort((a, b) => Number(on(a)) - Number(on(b)));
   for (const row of ordered) {
-    if (big(row)) continue;
+    if (big(row) || (cropped && beyond(row))) continue;
     const lit = on(row);
     const dot = svgElement(svg, 'circle', { cx: sx(row.x).toFixed(1), cy: sy(row.y).toFixed(1), r: 2.4,
       fill: lit ? (row.y > 0 ? MAP_INK.up : MAP_INK.down) : MAP_INK.off, 'fill-opacity': lit ? (view === 'all' ? 0.5 : 0.85) : 0.6 });
     if (lit && view !== 'all') svgElement(dot, 'title', {}, `${row.symbol} · 12m ${percent(row.x)} · 3m ${percent(row.y)}`);
   }
-  // Fixed text the labels must avoid: the four corner names.
+  // Fixed text the labels must avoid: the corner names.
   const corners = [], narrow = W < 560;
-  const corner = (key, label, x, y, anchor, cls) => {
-    const share = rows.length ? Math.round(counts[key] / rows.length * 100) : 0;
-    const text = narrow ? `${label} ${counts[key].toLocaleString()}` : `${label} · ${counts[key].toLocaleString()} (${share}%)`;
+  const corner = (text, x, y, anchor, cls) => {
     corners.push({ x, y, 'text-anchor': anchor, class: `mm-corner ${cls}${narrow ? ' small' : ''}`, text });
     const w = textWidth(text, narrow ? 11 : 13, 700);
     return { x: anchor === 'end' ? x - w : x, y: y - 13, w, h: 17 };
   };
-  const obstacles = [
-    corner('rebounding', 'Rebounding', m.l + 8, m.t + 18, 'start', ''),
-    corner('leading', 'Leading', W - m.r - 8, m.t + 18, 'end', 'up'),
-    corner('lagging', 'Lagging', m.l + 8, H - m.b - 8, 'start', ''),
-    corner('fading', 'Fading', W - m.r - 8, H - m.b - 8, 'end', 'down'),
-  ];
+  const counted = (key, label) => {
+    const share = rows.length ? Math.round(counts[key] / rows.length * 100) : 0;
+    return narrow ? `${label} ${counts[key].toLocaleString()}` : `${label} · ${counts[key].toLocaleString()} (${share}%)`;
+  };
+  const shortRows = rows.filter(big);
+  const obstacles = [];
+  if (cropped) {
+    // The cropped frame cuts most stocks out, so its corners count Shortlist names; Leading sits
+    // just right of the zero line, and a corner with no names is left unnamed.
+    const own = quadrantCounts(shortRows);
+    if (own.leading) obstacles.push(corner(`Leading · ${own.leading}`, sx(0) + 8, m.t + 18, 'start', 'up'));
+    if (own.fading) obstacles.push(corner(`Fading · ${own.fading}`, W - m.r - 8, H - m.b - 8, 'end', 'down'));
+    if (own.rebounding) obstacles.push(corner(`Rebounding · ${own.rebounding}`, m.l + 8, m.t + 36, 'start', ''));
+    if (own.lagging) obstacles.push(corner(`Lagging · ${own.lagging}`, m.l + 8, H - m.b - 26, 'start', ''));
+  } else {
+    obstacles.push(
+      corner(counted('rebounding', 'Rebounding'), m.l + 8, m.t + 18, 'start', ''),
+      corner(counted('leading', 'Leading'), W - m.r - 8, m.t + 18, 'end', 'up'),
+      corner(counted('lagging', 'Lagging'), m.l + 8, H - m.b - 8, 'start', ''),
+      corner(counted('fading', 'Fading'), W - m.r - 8, H - m.b - 8, 'end', 'down'),
+    );
+  }
   // The two funds and the median stock, each as a diamond with its name.
-  const b = mood.breadth || {};
   const marks = [['QQQ', mood.indices?.QQQ?.return_252, mood.indices?.QQQ?.return_63],
     ['SPY', mood.indices?.SPY?.return_252, mood.indices?.SPY?.return_63],
     [W < 560 ? 'Median' : 'Median stock', b.median_252, b.median_63]].filter(([, x, y]) => Number.isFinite(x) && Number.isFinite(y));
   const items = marks.map(([text, x, y]) => ({ text, ax: sx(x), ay: sy(y), r: 6, w: textWidth(text, 12, 650) + 4, h: 15, kind: 'mark' }));
-  const shortRows = rows.filter(big);
-  const labelled = view === 'shortlist' && W >= 560;
+  let labelled = view === 'shortlist' && W >= 560;
   if (labelled) {
+    // Name only: both returns show when the reader points at the name or its dot.
     for (const row of shortRows) {
-      const text = row.x < xr[0] || row.x > xr[1] ? `${row.symbol} 12m ${roundPercent(row.x)}`
-        : row.y < yr[0] || row.y > yr[1] ? `${row.symbol} 3m ${roundPercent(row.y)}` : row.symbol;
-      items.push({ text, ax: sx(row.x), ay: sy(row.y), r: 5, w: textWidth(text, 11) + 13, h: 18, kind: 'pill', up: row.y > 0 });
+      items.push({ text: row.symbol, ax: sx(row.x), ay: sy(row.y), r: 5, w: textWidth(row.symbol, 11) + 13, h: 18,
+        kind: 'pill', up: row.y > 0, row });
     }
   }
-  const boxes = placeLabels(items, obstacles, { x0: m.l + 1, y0: m.t + 1, x1: W - m.r - 1, y1: H - m.b - 1 });
+  const bounds = { x0: m.l + 1, y0: m.t + 1, x1: W - m.r - 1, y1: H - m.b - 1 };
+  let boxes = placeLabels(items, obstacles, bounds);
+  // Safety net: if any Shortlist label can't be placed without touching, list the names under the map instead.
+  if (labelled && labelsClash(items, boxes, obstacles, marks.length)) {
+    labelled = false;
+    items.splice(marks.length);
+    boxes = placeLabels(items, obstacles, bounds);
+  }
   items.forEach((it, i) => {
     if (!boxes[i].far) return;
     const [qx, qy] = nearestPoint(boxes[i], it.ax, it.ay);
@@ -688,11 +749,13 @@ function renderMap() {
     svgElement(svg, 'rect', { x: (cx - 5).toFixed(1), y: (cy - 5).toFixed(1), width: 10, height: 10,
       transform: `rotate(45 ${cx.toFixed(1)} ${cy.toFixed(1)})`, class: 'mm-diamond' });
   }
+  const pills = [];
   items.forEach((it, i) => {
     const box = boxes[i];
     if (it.kind === 'pill') {
-      svgElement(svg, 'rect', { x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h, rx: 9,
+      const rect = svgElement(svg, 'rect', { x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h, rx: 9,
         class: `mm-pill ${it.up ? 'up' : 'down'}` });
+      pills.push({ row: it.row, box, rect });
       svgElement(svg, 'text', { x: (box.x + box.w / 2).toFixed(1), y: (box.y + 12.5).toFixed(1), 'text-anchor': 'middle',
         class: `mm-pill-text ${it.up ? 'up' : 'down'}` }, it.text);
     } else {
@@ -702,8 +765,13 @@ function renderMap() {
   // Corner names last, with a white halo, so a leader line passes behind them.
   for (const { text, ...attributes } of corners) svgElement(svg, 'text', attributes, text);
   for (const row of shortRows) {
-    const dot = svgElement(svg, 'circle', { cx: sx(row.x).toFixed(1), cy: sy(row.y).toFixed(1), r: 5,
-      fill: row.y > 0 ? MAP_INK.up : MAP_INK.down, class: 'mm-short-dot' });
+    const cx = sx(row.x).toFixed(1), cy = sy(row.y).toFixed(1), fill = row.y > 0 ? MAP_INK.up : MAP_INK.down;
+    // Beyond the frame: an arrow on the edge pointing the way it lies.
+    const turn = row.x > xr[1] ? 90 : row.x < xr[0] ? -90 : row.y > yr[1] ? 0 : row.y < yr[0] ? 180 : null;
+    const dot = turn === null
+      ? svgElement(svg, 'circle', { cx, cy, r: 5, fill, class: 'mm-short-dot' })
+      : svgElement(svg, 'path', { d: `M${cx} ${cy - 6}L${+cx + 5.5} ${+cy + 4}L${cx - 5.5} ${+cy + 4}Z`,
+        transform: `rotate(${turn} ${cx} ${cy})`, fill, class: 'mm-short-dot' });
     svgElement(dot, 'title', {}, `${row.symbol} · 12m ${percent(row.x)} · 3m ${percent(row.y)}`);
   }
   if (view === 'shortlist' && shortRows.length && !labelled) {
@@ -716,9 +784,23 @@ function renderMap() {
     }
     names.hidden = false;
   }
-  // Hover or tap: the nearest lit point's name and both returns.
+  // Hover or tap: the nearest lit point, or the Shortlist name under the pointer, with both returns.
+  // A labelled name shows them in a box just above its label; anything else in the line under the map.
   const lit = rows.filter(on);
   const hit = svgElement(svg, 'rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent', class: 'chart-hit' });
+  const tip = svgElement(svg, 'g', { class: 'mm-tip', 'pointer-events': 'none', visibility: 'hidden' });
+  const tipBox = svgElement(tip, 'rect', { rx: 6, height: 20 }), tipText = svgElement(tip, 'text', {});
+  const show = row => {
+    const text = row ? `${row.symbol} · ${sectorLabel(row.sector)} · 12m ${percent(row.x)} · 3m ${percent(row.y)}${beyond(row) ? ' · beyond the frame' : ''}` : '';
+    const pill = row ? pills.find(p => p.row === row) : null;
+    for (const p of pills) p.rect.classList.toggle('hot', p === pill);
+    if (!pill) { tip.setAttribute('visibility', 'hidden'); readout.textContent = text; return; }
+    const w = textWidth(text, 11) + 16, b = pill.box;
+    const x = Math.min(Math.max(b.x + b.w / 2 - w / 2, 0), W - w), y = b.y - 24 >= 0 ? b.y - 24 : b.y + b.h + 4;
+    tipBox.setAttribute('x', x.toFixed(1)); tipBox.setAttribute('y', y.toFixed(1)); tipBox.setAttribute('width', w.toFixed(1));
+    tipText.setAttribute('x', (x + 8).toFixed(1)); tipText.setAttribute('y', (y + 14).toFixed(1)); tipText.textContent = text;
+    tip.setAttribute('visibility', 'visible'); readout.textContent = '';
+  };
   const inspect = event => {
     const bounds = svg.getBoundingClientRect(), scale = W / Math.max(1, bounds.width);
     const px = (event.clientX - bounds.left) * scale, py = (event.clientY - bounds.top) * scale;
@@ -727,13 +809,16 @@ function renderMap() {
       const d = Math.hypot(sx(row.x) - px, sy(row.y) - py);
       if (d < dist) { dist = d; best = row; }
     }
-    readout.textContent = best ? `${best.symbol} · ${sectorLabel(best.sector)} · 12m ${percent(best.x)} · 3m ${percent(best.y)}${beyond(best) ? ' · beyond the frame' : ''}` : '';
+    const named = pills.find(({ box }) => px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h);
+    show(named ? named.row : best);
   };
   hit.addEventListener('pointermove', inspect);
   hit.addEventListener('pointerdown', inspect);
-  hit.addEventListener('pointerleave', () => { readout.textContent = ''; });
-  const outside = rows.filter(beyond).length;
-  $('mm-map-caption').textContent = `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. `
+  hit.addEventListener('pointerleave', () => show(null));
+  const outside = rows.filter(beyond).length, shortOut = shortRows.filter(beyond).length;
+  $('mm-map-caption').textContent = (cropped
+    ? `Frame fitted to the Shortlist; other stocks outside it are not drawn${shortOut ? `, and ${shortOut} name${shortOut === 1 ? '' : 's'} beyond it sit${shortOut === 1 ? 's' : ''} on its edge as ${shortOut === 1 ? 'an arrow' : 'arrows'}` : ''}. Point at a dot or name for both returns. `
+    : `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. `)
     + 'Green: rose over 3 months · amber: fell or flat. Returns to the Friday close; each stock counted once. '
     + (Number.isFinite(mood.price_history_count) && Number.isFinite(mood.universe_count)
       ? `Returns cover ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible stocks: those with both return windows.` : '');
