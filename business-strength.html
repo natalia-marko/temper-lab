@@ -7,7 +7,7 @@
     <title>Temper Lab — Business strength</title>
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./business-strength.css?v=fe61b4fac85e" />
+    <link rel="stylesheet" href="./business-strength.css?v=423b1acd143b" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
@@ -35,11 +35,27 @@
         <section class="heading bs-heading">
           <div>
             <div class="eyebrow" data-note>MONTHLY · RESEARCH PROFILE</div>
-            <h1>Business strength</h1>
+            <div class="bs-title-row">
+              <h1>Business strength</h1>
+              <button id="bs-info-btn" class="bs-info-btn" type="button" commandfor="bs-info-popover" command="toggle-popover" aria-label="Where these checks come from"><span aria-hidden="true">i</span></button>
+            </div>
             <p id="bs-lead">Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.</p>
           </div>
           <div class="snapshot-status"><span class="week" id="bs-week">Loading…</span><small id="bs-next" data-note></small></div>
         </section>
+        <div id="bs-info-popover" class="bs-info-popover" popover="auto">
+          <div class="bs-info-head">
+            <h2 id="bs-info-title">Where these checks come from</h2>
+            <button id="bs-info-close" class="bs-info-close" type="button" commandfor="bs-info-popover" command="hide-popover" aria-label="Close">✕</button>
+          </div>
+          <section id="bs-evidence-v1" class="bs-evidence" aria-label="What the past shows">
+            <p data-public-only>Start with profitability rank, then use the checks as a tie-breaker. In past years, when two companies in the same industry were equally profitable, the one passing all three checks saw its profit drop by half less often over the next two years: <strong>12 out of 100</strong>, against <strong>22 out of 100</strong>. Skipping an industry’s #1 earner just to pick a less profitable company that passed all three did not work — the bigger profit lead held up more often. These are past results, not yet checked on new data.</p>
+            <p data-researcher-only>Start with within-industry profitability rank, then use the three checks to separate similarly profitable peers. Among same-industry peers within 2 percentage points of operating profit/assets, passers saw operating profit halve less often over the next two years: <strong>12.0% vs 21.7%</strong> (424 pairs, Dec 2022–Jan 2024). Replacing an industry’s #1 earner with a lower-ranked passer did not help — the higher starting profitability stayed strong more often (<strong>125 of 168 vs 91 of 168</strong>). Retrospective tests on survivors; not yet confirmed on new data.</p>
+          </section>
+          <section id="bs-evidence-v2" class="bs-evidence" aria-label="Where these checks come from" hidden>
+            <p>Each check comes from long-standing business-quality rules adapted to SEC filings: <strong>Graham</strong> (never lose money, low debt, steady sales), <strong>Buffett</strong> (steady profit that pays for itself), and <strong>Smith</strong> (high returns turned into cash). The page describes filed results; it does not predict share prices or future profit. Moat, management quality, and resistance to new technology cannot be read from filings, and price is left to the Cheap list.</p>
+          </section>
+        </div>
         <p id="bs-status" class="bs-status" role="status">Loading business strength…</p>
         <div id="bs-content" hidden>
           <section class="bs-summary" aria-label="This month's list">
@@ -48,30 +64,21 @@
             <div class="bs-stat bs-stat-pass"><strong id="bs-allpass">—</strong><span id="bs-allpass-label">pass all three checks</span></div>
           </section>
 
-          <section id="bs-evidence-v1" class="surface bs-evidence" aria-labelledby="bs-evidence-title">
-            <h2 id="bs-evidence-title">What the past shows</h2>
-            <p data-public-only>Start with profitability rank, then use the checks as a tie-breaker. In past years, when two companies in the same industry were equally profitable, the one passing all three checks saw its profit drop by half less often over the next two years: <strong>12 out of 100</strong>, against <strong>22 out of 100</strong>. Skipping an industry’s #1 earner just to pick a less profitable company that passed all three did not work — the bigger profit lead held up more often. These are past results, not yet checked on new data.</p>
-            <p data-researcher-only>Start with within-industry profitability rank, then use the three checks to separate similarly profitable peers. Among same-industry peers within 2 percentage points of operating profit/assets, passers saw operating profit halve less often over the next two years: <strong>12.0% vs 21.7%</strong> (424 pairs, Dec 2022–Jan 2024). Replacing an industry’s #1 earner with a lower-ranked passer did not help — the higher starting profitability stayed strong more often (<strong>125 of 168 vs 91 of 168</strong>). Retrospective tests on survivors; not yet confirmed on new data.</p>
-          </section>
-
-          <section id="bs-evidence-v2" class="surface bs-evidence" aria-labelledby="bs-origin-title" hidden>
-            <h2 id="bs-origin-title">Where these checks come from</h2>
-            <p>Each check comes from long-standing business-quality rules adapted to SEC filings: <strong>Graham</strong> (never lose money, low debt, steady sales), <strong>Buffett</strong> (steady profit that pays for itself), and <strong>Smith</strong> (high returns turned into cash). The page describes filed results; it does not predict share prices or future profit. Moat, management quality, and resistance to new technology cannot be read from filings, and price is left to the Cheap list.</p>
-          </section>
-
           <section class="surface bs-board" aria-labelledby="bs-board-title">
             <div class="bs-board-head">
               <h2 id="bs-board-title">Ranking within each industry</h2>
               <div class="bs-controls">
-                <label class="bs-field">Industry <select id="bs-industry"></select></label>
+                <label class="bs-field"><span id="bs-industry-field-label">Industry</span> <select id="bs-industry"></select></label>
                 <label class="bs-check"><input id="bs-pass" type="checkbox" /> <span id="bs-pass-label">Passes all three</span></label>
                 <label class="bs-field">Find <input id="bs-query" type="search" placeholder="Ticker or name" autocomplete="off" spellcheck="false" /></label>
               </div>
             </div>
-            <p id="bs-count" class="bs-small" aria-live="polite"></p>
-            <p class="bs-small bs-legend"><span>Rank: profit for each dollar the company owns, compared with its industry.</span><span class="bs-badge bs-pass">Pass</span> met every condition · <span class="bs-badge bs-flag">Flag</span> missed at least one · <span class="bs-badge bs-unknown">Unknown</span> not enough data to tell</p>
             <div id="bs-table" class="bs-table-wrap"></div>
             <button id="bs-more" class="bs-more" type="button" hidden></button>
+            <div class="bs-board-foot">
+              <p id="bs-count" class="bs-small" aria-live="polite"></p>
+              <p class="bs-small bs-legend"><span id="bs-legend-rank">Rank: profit for each dollar the company owns, compared with its industry.</span><span class="bs-badge bs-pass">Pass</span> met every condition · <span class="bs-badge bs-flag">Flag</span> missed at least one · <span class="bs-badge bs-unknown">Unknown</span> not enough data to tell</p>
+            </div>
           </section>
 
           <section id="bs-detail" class="surface bs-detail" aria-live="polite" hidden></section>
@@ -109,6 +116,6 @@
     </div>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./business-strength.js?v=9eef6bb22324"></script>
+    <script src="./business-strength.js?v=1bb21c48f248"></script>
   </body>
 </html>

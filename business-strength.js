@@ -134,10 +134,12 @@
   function renderBoard() {
     const rows = visibleRows(state.data, state);
     const shown = rows.slice(0, state.limit);
-    const scope = state.industry === "all" ? "all industries" : industryName(state.industry);
-    const allWord = isV2(state.data) ? "all six" : "all three";
+    const v2 = isV2(state.data);
+    const scope = state.industry === "all" ? (v2 ? "all peer groups" : "all industries") : industryName(state.industry);
+    const groupWord = v2 ? "peer group" : "industry";
+    const allWord = v2 ? "all six" : "all three";
     $("bs-count").textContent = rows.length
-      ? `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "company" : "companies"} in ${scope}${state.passOnly ? ` passing ${allWord}` : ""}. Ranks are within each industry and never change with the filter.`
+      ? `${rows.length.toLocaleString("en-US")} ${rows.length === 1 ? "company" : "companies"} in ${scope}${state.passOnly ? ` passing ${allWord}` : ""}. Ranks are within each ${groupWord} and never change with the filter.`
       : "";
     if (!rows.length) {
       $("bs-table").replaceChildren(el("p", "bs-empty", state.passOnly ? `No company here passes ${allWord} checks.` : "No company matches."));
@@ -283,12 +285,20 @@
 
   function syncVersionCopy(data) {
     const v2 = isV2(data);
+    const infoTitle = v2 ? "Where these checks come from" : "What the past shows";
     $("bs-lead").textContent = v2
       ? "Every eligible company, ranked by operating profit per dollar of assets within its economic peer group. Six checks show whether profit history, stability, cash, self-funding, debt and sales have held up. A profile to read, not a forecast."
       : "Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.";
+    $("bs-info-title").textContent = infoTitle;
+    $("bs-info-btn").setAttribute("aria-label", infoTitle);
     $("bs-industries-label").textContent = v2 ? "peer groups" : "industries";
     $("bs-allpass-label").textContent = v2 ? "pass all six checks" : "pass all three checks";
+    $("bs-board-title").textContent = v2 ? "Ranking within each peer group" : "Ranking within each industry";
+    $("bs-industry-field-label").textContent = v2 ? "Peer group" : "Industry";
     $("bs-pass-label").textContent = v2 ? "Passes all six" : "Passes all three";
+    $("bs-legend-rank").textContent = v2
+      ? "Rank: profit for each dollar the company owns, compared with its peer group."
+      : "Rank: profit for each dollar the company owns, compared with its industry.";
     $("bs-evidence-v1").hidden = v2;
     $("bs-evidence-v2").hidden = !v2;
     $("bs-rules-v1").hidden = v2;
@@ -323,7 +333,49 @@
     $("aside-week").textContent = "Unavailable";
   }
 
+  function wireInfoPopover() {
+    const btn = $("bs-info-btn");
+    const pop = $("bs-info-popover");
+    const close = $("bs-info-close");
+    if (!btn || !pop) return;
+    const hasCommands = typeof HTMLButtonElement !== "undefined" && "commandForElement" in HTMLButtonElement.prototype;
+    const hasPopover = typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
+    const returnFocus = () => { if (typeof btn.focus === "function") btn.focus(); };
+    let closeClicked = false;
+    if (close) close.addEventListener("click", () => { closeClicked = true; if (!hasCommands) setOpen(false); });
+    if (hasPopover) {
+      pop.addEventListener("toggle", (e) => {
+        if (!hasCommands) btn.setAttribute("aria-expanded", String(e.newState === "open"));
+        if (e.newState === "closed" && closeClicked) { closeClicked = false; returnFocus(); }
+      });
+    }
+    if (hasCommands) return;
+    function setOpen(open) {
+      if (hasPopover) {
+        if (open) pop.showPopover(); else pop.hidePopover();
+      } else {
+        pop.classList.toggle("bs-open", open);
+        btn.setAttribute("aria-expanded", String(open));
+        if (!open && closeClicked) { closeClicked = false; returnFocus(); }
+      }
+    }
+    btn.setAttribute("aria-expanded", "false");
+    btn.addEventListener("click", () => {
+      const isOpen = hasPopover ? pop.matches(":popover-open") : pop.classList.contains("bs-open");
+      setOpen(!isOpen);
+    });
+    if (!hasPopover) {
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && pop.classList.contains("bs-open")) { closeClicked = true; setOpen(false); }
+      });
+      document.addEventListener("click", (e) => {
+        if (pop.classList.contains("bs-open") && !pop.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+      });
+    }
+  }
+
   function wire() {
+    wireInfoPopover();
     $("bs-industry").addEventListener("change", (e) => { state.industry = e.target.value; state.limit = PAGE; renderBoard(); });
     $("bs-pass").addEventListener("change", (e) => { state.passOnly = e.target.checked; state.limit = PAGE; renderBoard(); });
     $("bs-query").addEventListener("input", (e) => { state.query = e.target.value; state.limit = PAGE; renderBoard(); });

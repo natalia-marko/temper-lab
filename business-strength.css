@@ -1,11 +1,48 @@
-/* Business strength: monthly industry ranking with three checks (business-strength.js). */
+/* Business strength: monthly peer-group ranking with quality checks (business-strength.js). */
 .bs-heading { align-items: center; padding-top: 22px; padding-bottom: 10px; }
 .bs-heading h1 { margin: 0; }
+.bs-title-row { display: inline-flex; align-items: flex-start; gap: 6px; }
+.bs-info-btn {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; padding: 0;
+  border-radius: 999px; border: 1px solid #c3d2c6; background: #eef4ef; color: var(--green);
+  font: 700 italic 12px/1 Georgia, "Times New Roman", serif; flex-shrink: 0;
+}
+.bs-info-btn:hover { background: #e0ece3; border-color: var(--green); }
+.bs-info-btn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.bs-info-popover {
+  max-width: min(560px, calc(100vw - 32px)); padding: 14px 16px;
+  border: 1px solid var(--line); border-left: 4px solid #a86c28; border-radius: 10px;
+  background: #fff; color: var(--ink); box-shadow: 0 12px 30px rgba(32, 60, 44, 0.16);
+}
+.bs-info-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.bs-info-head h2 { margin: 0; font-size: 14.5px; color: var(--ink); }
+.bs-info-close {
+  border: 0; background: transparent; color: var(--muted); width: 28px; height: 28px; border-radius: 6px;
+  font-size: 14px; line-height: 1; display: inline-grid; place-items: center; flex-shrink: 0;
+}
+.bs-info-close:hover, .bs-info-close:focus-visible { background: #eef3ef; color: var(--ink); }
+.bs-evidence p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.55; }
+@supports (position-area: block-end) {
+  .bs-info-btn { anchor-name: --bs-info-trigger; }
+  .bs-info-popover {
+    position-anchor: --bs-info-trigger;
+    inset: auto;
+    margin: 8px 0 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+@supports not selector(:popover-open) {
+  .bs-info-popover:not(.bs-open) { display: none; }
+  .bs-info-popover.bs-open { position: fixed; inset: 72px auto auto 50%; transform: translateX(-50%); z-index: 40; }
+}
 #bs-next { white-space: pre-line; }
 .bs-status { margin: 16px 28px 0; color: var(--muted); }
 .bs-small { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
 .bs-small:empty { display: none; }
 .bs-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.bs-board-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf1ed; }
+.bs-board-foot .bs-small:first-child { margin-top: 0; }
 
 .bs-summary { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 28px 14px; }
 .bs-stat { display: grid; gap: 2px; min-width: 150px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
@@ -13,10 +50,8 @@
 .bs-stat span { font-size: 11.5px; color: var(--muted); }
 .bs-stat-pass { border-left: 4px solid var(--green); }
 
-.bs-evidence, .bs-board, .bs-detail, .bs-rules { margin: 0 28px 16px; padding: 16px 18px; }
-.bs-evidence { border-left: 4px solid #a86c28; }
-.bs-evidence h2, .bs-board h2 { margin: 0 0 6px; font-size: 15px; }
-.bs-evidence p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.55; max-width: 980px; }
+.bs-board, .bs-detail, .bs-rules { margin: 0 28px 16px; padding: 16px 18px; }
+.bs-board h2 { margin: 0 0 6px; font-size: 15px; }
 
 .bs-board-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
 .bs-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; font-size: 12.5px; color: var(--muted); }
@@ -63,6 +98,6 @@
 .bs-fine { margin: 0 28px 20px; color: var(--muted); font-size: 11.5px; }
 
 @media (max-width: 760px) {
-  .bs-summary, .bs-evidence, .bs-board, .bs-detail, .bs-rules, .bs-fine { margin-left: 14px; margin-right: 14px; }
+  .bs-summary, .bs-board, .bs-detail, .bs-rules, .bs-fine { margin-left: 14px; margin-right: 14px; }
   .bs-ind { display: none; }
 }
