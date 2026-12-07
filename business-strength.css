@@ -97,7 +97,22 @@
 .bs-rules ul { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: var(--ink); }
 .bs-fine { margin: 0 28px 20px; color: var(--muted); font-size: 11.5px; }
 
+@media (max-width: 860px) {
+  .bs-heading { align-items: flex-start; }
+}
 @media (max-width: 760px) {
   .bs-summary, .bs-board, .bs-detail, .bs-rules, .bs-fine { margin-left: 14px; margin-right: 14px; }
+  .bs-info-popover {
+    position-anchor: auto;
+    position-area: none;
+    position: fixed;
+    inset: 120px 14px auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .bs-board { padding: 14px 12px; }
+  .bs-table th, .bs-table td { padding: 6px 4px; }
+  .bs-company { max-width: 100px; }
   .bs-ind { display: none; }
 }

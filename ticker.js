@@ -2225,7 +2225,14 @@ function draw(shard) {
   const query = $("tk-query").value;
   const out = $("tk-out");
   const c = card({ ...state.data, ...withShard(state.data.shared, shard) }, query);
-  if (document.body) document.body.className = c ? "ticker-page" : "ticker-page tk-empty";
+  if (document.body) {
+    if (document.body.classList) {
+      document.body.classList.add("ticker-page");
+      document.body.classList.toggle("tk-empty", !c);
+    } else {
+      document.body.className = c ? "ticker-page" : "ticker-page tk-empty";
+    }
+  }
   if (!c) {
     document.title = "Temper Lab — Ticker";
     out.replaceChildren(starters());

@@ -207,6 +207,8 @@
 @media (max-width: 860px) {
   .os-head { display: none; }
   .os-select { display: inline-flex; }
+  .os-heading { align-items: stretch; }
+  .os-head-main { width: 100%; max-width: 100%; }
   .os-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; column-gap: 12px; padding: 12px 14px; }
   .os-row .os-co { grid-column: 1; grid-row: 1; }
   .os-row .os-metric { grid-column: 2; grid-row: 1; }
