@@ -1,15 +1,16 @@
-// Researcher-only (?mode=0) Preset B+ Rebalancer Action Cockpit.
+// Researcher-only (?mode=0) Preset B + IB01.L Rebalancer Action Cockpit.
 // Public mode (mode=1) performs ZERO network fetches.
-// Personal brief / portfolio JSON and manual fallback prices stay strictly in browser localStorage.
+// Personal brief / portfolio JSON, order ticks, and manual fallback prices stay strictly in browser localStorage.
 (() => {
   'use strict';
 
   const STORAGE_KEY = 'temper-rebalancer-book-v1';
   const PRICES_KEY = 'temper-rebalancer-prices-v1';
+  const TICKS_KEY = 'temper-rebalancer-ticks-v1';
   const RESERVE_ETFS = new Set(['SGOV', 'GLD', 'IB01.L', 'IGLN.L', 'SHY', 'BIL']);
   const SIM_PRESETS = [
     { id: 'hold', label: 'Current (Hold)', targetEq: null },
-    { id: 'bear', label: 'Bear Brake (19%)', targetEq: 0.19 },
+    { id: 'bear', label: 'Bear Brake (20%)', targetEq: 0.20 },
     { id: 'choppy', label: 'Choppy Bull (55%)', targetEq: 0.55 },
     { id: 'bull', label: 'Full Bull (100%)', targetEq: 1.00 },
   ];
@@ -53,11 +54,9 @@
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('Expected a JSON object.');
     }
-    // 1. Full Preset B+ brief exported by financial-intelligence (rebalancer_brief.json)
     if (parsed.schema === 'preset-b-brief-v1' && Array.isArray(parsed.holdings)) {
       return { kind: 'brief', data: parsed };
     }
-    // 2. Raw portfolio JSON (my_portfolio.json)
     if (typeof parsed.holdings === 'object' && parsed.holdings !== null) {
       const holdings = {};
       for (const [k, v] of Object.entries(parsed.holdings)) {
@@ -79,7 +78,6 @@
     throw new Error('Expected rebalancer_brief.json or my_portfolio.json (with "holdings").');
   }
 
-  // Keep backwards-compatible helper name for tests
   function parsePortfolioJson(rawText) {
     const res = parseInputJson(rawText);
     if (res.kind !== 'portfolio') throw new Error('Expected portfolio JSON with "holdings" object.');
@@ -103,6 +101,21 @@
     else delete map[sym];
     try { localStorage.setItem(PRICES_KEY, JSON.stringify(map)); } catch (_) {}
     return map;
+  }
+
+  function loadTicksMap() {
+    try {
+      const raw = localStorage.getItem(TICKS_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveTicksMap(map) {
+    try { localStorage.setItem(TICKS_KEY, JSON.stringify(map)); } catch (_) {}
   }
 
   function summarizeBookAgainstSnapshot(book, desk, manualPrices = {}, targetEq = null, extraPrices = null) {
@@ -156,7 +169,6 @@
     const nav = eqTotal + reserveTotal;
     const eqFrac = nav > 0 ? eqTotal / nav : 0;
 
-    // Optional browser-side target-mix action simulation when using raw my_portfolio.json
     const simTrades = [];
     let postEq = eqTotal;
     for (const r of rows) {
@@ -223,20 +235,42 @@
     return card;
   }
 
-  function renderRegime(mood, desk) {
-    const chip = document.getElementById('rb-week-chip');
-    const asideWeek = document.getElementById('aside-week');
-    const g4Badge = document.getElementById('rb-g4-badge');
-    const grid = document.getElementById('rb-regime-cards');
-    if (!grid) return;
+  function wireTabGroup(buttons, panels, onSelect) {
+    function activate(idx, moveFocus) {
+      buttons.forEach((btn, i) => {
+        const active = i === idx;
+        btn.setAttribute('aria-selected', String(active));
+        btn.setAttribute('tabindex', active ? '0' : '-1');
+        if (panels[i]) panels[i].hidden = !active;
+      });
+      if (moveFocus && buttons[idx]) buttons[idx].focus();
+      if (onSelect) onSelect(idx);
+    }
 
+    buttons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => activate(idx, false));
+      btn.addEventListener('keydown', ev => {
+        if (ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          activate((idx + 1) % buttons.length, true);
+        } else if (ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          activate((idx - 1 + buttons.length) % buttons.length, true);
+        } else if (ev.key === 'Home') {
+          ev.preventDefault();
+          activate(0, true);
+        } else if (ev.key === 'End') {
+          ev.preventDefault();
+          activate(buttons.length - 1, true);
+        }
+      });
+    });
+    return activate;
+  }
+
+  function buildRegimeCards(mood, desk) {
     const asOf = (desk && desk.as_of) || (mood && mood.as_of) || '—';
-    if (chip) chip.textContent = 'Snapshot: ' + asOf;
-    if (asideWeek) asideWeek.textContent = asOf;
-
     const g4List = (desk && desk.setups && desk.setups.growth && desk.setups.growth.results) || [];
-    if (g4Badge) g4Badge.textContent = 'growth-v4: ' + g4List.length + ' passing';
-
     const qqq = (mood && mood.indices && mood.indices.QQQ) || {};
     const vix = (mood && mood.vix) || {};
     const br = (mood && mood.breadth) || {};
@@ -251,94 +285,51 @@
     const qTone = Number(qqq.return_63) < -0.05 ? 'is-bear' : (Number(qqq.return_63) > 0.02 ? 'is-good' : '');
     const vTone = Number(vix.close) >= 22 ? 'is-bear' : (Number(vix.close) <= 16 ? 'is-good' : 'is-warn');
 
-    grid.replaceChildren(
-      makeKpiCard('QQQ Snapshot Close', qClose, '3m ' + qRet3m + ' · 12m ' + qRet12m, qTone),
+    return [
+      makeKpiCard('QQQ Snapshot', qClose, '3m ' + qRet3m + ' · 12m ' + qRet12m, qTone),
       makeKpiCard('VIX Fear Index', vixClose, 'As of ' + asOf, vTone),
-      makeKpiCard('Universe Breadth (63d)', br63, '252d positive: ' + br252, Number(br.up_63) < 0.35 ? 'is-bear' : ''),
-      makeKpiCard('growth-v4 Screen', String(g4List.length), 'Live conviction universe', 'is-good')
-    );
+      makeKpiCard('Universe Breadth', br63, '63d up · 252d: ' + br252, Number(br.up_63) < 0.35 ? 'is-bear' : ''),
+      makeKpiCard('growth-v4 Screen', String(g4List.length), 'Live conviction universe', 'is-good'),
+    ];
   }
 
-  function renderOrdersTable(trades) {
-    const sec = document.getElementById('rb-orders-section');
-    const tbody = document.getElementById('rb-orders-body');
-    const totalsEl = document.getElementById('rb-orders-totals');
-    if (!sec || !tbody) return;
-    if (!trades || !trades.length) {
-      sec.hidden = true;
-      return;
-    }
-    sec.hidden = false;
-    const frag = document.createDocumentFragment();
-    let totSell = 0;
-    let totBuy = 0;
-    let totFees = 0;
+  function renderRegimeAndFeed(mood, desk, extraPrices) {
+    const chip = document.getElementById('rb-week-chip');
+    const asideWeek = document.getElementById('aside-week');
+    const g4Badge = document.getElementById('rb-g4-badge');
+    const asOf = (desk && desk.as_of) || (mood && mood.as_of) || '—';
+    if (chip) chip.textContent = 'Snapshot: ' + asOf;
+    if (asideWeek) asideWeek.textContent = asOf;
 
-    for (const t of trades) {
-      const tr = el('tr');
-      const isSell = t.side === 'SELL';
-      if (isSell) totSell += Math.abs(Number(t.delta_usd) || 0);
-      else totBuy += Math.abs(Number(t.delta_usd) || 0);
-      totFees += Number(t.etoro_fee_usd) || 0;
+    const g4List = (desk && desk.setups && desk.setups.growth && desk.setups.growth.results) || [];
+    if (g4Badge) g4Badge.textContent = 'growth-v4: ' + g4List.length + ' passing';
 
-      const th = el('th', { scope: 'row', class: isSell ? 'rb-side-sell' : 'rb-side-buy' }, t.side);
-      tr.appendChild(th);
+    const playGrid = document.getElementById('rb-regime-cards');
+    if (playGrid) playGrid.replaceChildren(...buildRegimeCards(mood, desk));
 
-      const tdTk = el('td', { 'data-label': 'Ticker' });
-      tdTk.appendChild(el('a', { href: './ticker.html?t=' + encodeURIComponent(t.ticker) }, t.ticker));
-      tr.appendChild(tdTk);
+    const emptyGrid = document.getElementById('rb-empty-regime');
+    if (emptyGrid) emptyGrid.replaceChildren(...buildRegimeCards(mood, desk));
 
-      tr.appendChild(el('td', { class: 'num', 'data-label': 'USD' }, fmtSignedUsd(Number(t.delta_usd))));
-      tr.appendChild(el('td', { class: 'num', 'data-label': 'Trade Sh' }, Number(t.trade_sh).toLocaleString('en-US')));
-      tr.appendChild(el('td', { class: 'num rb-keep-cell', 'data-label': 'You Keep' }, Number(t.keep_sh).toLocaleString('en-US') + ' sh (' + fmtUsd(Number(t.keep_usd)) + ')'));
-      tr.appendChild(el('td', { class: 'num', 'data-label': 'Weight' }, Number(t.cur_wt_pct).toFixed(1) + '% → ' + Number(t.tgt_wt_pct).toFixed(1) + '%'));
-      tr.appendChild(el('td', { class: 'num', 'data-label': 'eToro Fee' }, '$' + (Number(t.etoro_fee_usd) || 0).toFixed(2)));
-      const taxTxt = t.basis && t.basis !== '—' ? (t.est_tax + ' (' + t.basis + ')') : (t.est_tax || '—');
-      tr.appendChild(el('td', { 'data-label': 'Est. 23% Tax (+/-)' }, taxTxt));
-      frag.appendChild(tr);
-    }
-    tbody.replaceChildren(frag);
-    if (totalsEl) {
-      const parts = [];
-      if (totSell > 0) parts.push('Sell ' + fmtUsd(totSell));
-      if (totBuy > 0) parts.push('Buy ' + fmtUsd(totBuy));
-      parts.push('Est. eToro fees $' + totFees.toFixed(1));
-      totalsEl.textContent = 'Totals (' + trades.length + ' orders): ' + parts.join(' · ');
+    const feedBox = document.getElementById('rb-extra-feed');
+    if (feedBox && extraPrices && extraPrices.prices) {
+      const entries = Object.entries(extraPrices.prices);
+      if (entries.length) {
+        const frag = document.createDocumentFragment();
+        frag.appendChild(el('span', null, 'Extra-ticker close feed (' + (extraPrices.as_of || '—') + '):'));
+        for (const [sym, rec] of entries) {
+          if (!rec || !Number.isFinite(Number(rec.price))) continue;
+          const chipNode = el('span', { class: 'rb-feed-chip' });
+          chipNode.appendChild(el('strong', null, sym));
+          chipNode.appendChild(document.createTextNode('$' + Number(rec.price).toFixed(2)));
+          frag.appendChild(chipNode);
+        }
+        feedBox.replaceChildren(frag);
+        feedBox.hidden = false;
+      }
     }
   }
 
-  function renderReserveBox(title, lines) {
-    const resBox = document.getElementById('rb-reserve-box');
-    if (!resBox) return;
-    if (!lines || !lines.length) {
-      resBox.hidden = true;
-      return;
-    }
-    const ul = el('ul');
-    for (const line of lines) ul.appendChild(el('li', null, line));
-    resBox.replaceChildren(el('strong', null, title), ul);
-    resBox.hidden = false;
-  }
-
-  function renderT3Box(tickers) {
-    const box = document.getElementById('rb-t3-box');
-    if (!box) return;
-    if (!tickers || !tickers.length) {
-      box.hidden = true;
-      return;
-    }
-    const row = el('div', { class: 'rb-t3-links' });
-    for (const tk of tickers) {
-      row.appendChild(el('a', { class: 'rb-t3-chip', href: './ticker.html?t=' + encodeURIComponent(tk) }, tk));
-    }
-    box.replaceChildren(
-      el('strong', null, 'Advisory T3 Watch (broken trend, not in growth-v4 — human review, not auto-sold):'),
-      row
-    );
-    box.hidden = false;
-  }
-
-  function renderMixCard(curEqPct, postEqPct, navUsd) {
+  function renderMixCard(curEqPct, postEqPct, navUsd, reserveTicket) {
     const card = document.getElementById('rb-mix-card');
     if (!card) return;
     const cEq = Math.max(0, Math.min(100, curEqPct));
@@ -364,7 +355,7 @@
     }
 
     const headTitle = el('div', { class: 'rb-viz-title' });
-    headTitle.appendChild(el('span', null, 'Before vs. After Mix (What You Keep)'));
+    headTitle.appendChild(el('span', null, 'Allocation & Reserve Ticket'));
     headTitle.appendChild(el('span', { class: 'rb-viz-sub' }, fmtUsd(navUsd) + ' total'));
 
     const r1 = makeRow(
@@ -376,31 +367,30 @@
       ]
     );
     const r2 = makeRow(
-      'After Trades (100% IB01.L Reserve)',
+      'After Trades (100% IB01.L)',
       pEq.toFixed(0) + '% Stocks · ' + pRes.toFixed(0) + '% IB01.L',
       [
         { pct: pEq, cls: 'rb-seg-eq', label: pEq.toFixed(0) + '% Kept', title: 'Kept Stocks: ' + fmtUsd(navUsd * pEq / 100) },
-        { pct: pRes, cls: 'rb-seg-tbill', label: pRes.toFixed(0) + '% IB01.L', title: 'UCITS USD T-Bills (IB01.L): ' + fmtUsd(navUsd * pRes / 100) },
+        { pct: pRes, cls: 'rb-seg-tbill', label: pRes.toFixed(0) + '% IB01.L', title: 'IB01.L UCITS USD T-Bills: ' + fmtUsd(navUsd * pRes / 100) },
       ]
     );
 
-    const legend = el('div', { class: 'rb-legend' });
-    for (const [cls, txt] of [['rb-seg-eq', 'Kept Stocks'], ['rb-seg-tbill', 'IB01.L UCITS T-Bills (USD, Acc)']]) {
-      const it = el('span', { class: 'rb-legend-item' });
-      it.appendChild(el('span', { class: 'rb-swatch ' + cls }));
-      it.appendChild(document.createTextNode(txt));
-      legend.appendChild(it);
+    const children = [headTitle, r1, r2];
+    if (reserveTicket && reserveTicket.primary) {
+      const box = el('div', { class: 'rb-reserve-ticket' });
+      box.appendChild(el('strong', null, reserveTicket.primary));
+      if (reserveTicket.secondary) box.appendChild(el('small', null, reserveTicket.secondary));
+      children.push(box);
     }
-
-    card.replaceChildren(headTitle, r1, r2, legend);
+    card.replaceChildren(...children);
   }
 
   function renderTriggerMeters(opts) {
     const card = document.getElementById('rb-meters-card');
     if (!card) return;
     const headTitle = el('div', { class: 'rb-viz-title' });
-    headTitle.appendChild(el('span', null, 'Buy-Back & Risk Trigger Meters'));
-    headTitle.appendChild(el('span', { class: 'rb-viz-sub' }, opts.subtitle || 'Live Preset B gates'));
+    headTitle.appendChild(el('span', null, 'Live Buy-Back & Risk Triggers'));
+    headTitle.appendChild(el('span', { class: 'rb-viz-sub' }, opts.subtitle || 'Preset B gates'));
 
     function makeMeter(label, valueText, fillPct, tone, ticks, leftFoot, rightFoot) {
       const m = el('div', { class: 'rb-meter' });
@@ -421,42 +411,34 @@
       return m;
     }
 
-    const meters = [];
+    const items = [];
     if (Number.isFinite(opts.qqqGapPct)) {
-      // Map -15%..+15% gap onto 0%..100% track (50% = 200d MA line)
       const qPct = ((opts.qqqGapPct + 15) / 30) * 100;
       const qTone = opts.qqqGapPct >= 0 ? 'is-good' : 'is-bear';
-      meters.push(makeMeter(
-        'QQQ vs 200d MA',
+      items.push(makeMeter(
+        '1. QQQ vs 200d MA (need 5d >= 0%)',
         (opts.qqqGapPct >= 0 ? '+' : '') + opts.qqqGapPct.toFixed(1) + '% ($' + opts.qqqClose.toFixed(2) + ' vs $' + opts.qqqMa200.toFixed(2) + ')',
         qPct, qTone, [{ pos: 50, title: '200d MA Breakout (0%)' }],
         '-15%', '200d MA (0%) · +15%'
       ));
     }
-    if (Number.isFinite(opts.breadth50Pct)) {
-      const bTone = opts.breadth50Pct <= 20 ? 'is-bear' : (opts.breadth50Pct >= 60 ? 'is-good' : 'is-warn');
-      meters.push(makeMeter(
-        'Book Breadth50 (> 50d MA · context)',
-        opts.breadth50Pct.toFixed(0) + '%',
-        opts.breadth50Pct, bTone,
-        [{ pos: 20, title: 'Weak breadth <= 20%' }, { pos: 60, title: 'Broad strength >= 60%' }],
-        '0% (Context only)', '100%'
-      ));
-    }
     if (Number.isFinite(opts.bookVolPct)) {
       const vTone = opts.bookVolPct <= 36 ? 'is-good' : (opts.bookVolPct <= 50 ? 'is-warn' : 'is-bear');
-      meters.push(makeMeter(
-        'Book Vol (30d EWMA)',
-        opts.bookVolPct.toFixed(1) + '% vs <= 36% ceiling',
+      items.push(makeMeter(
+        '2. Book Vol (30d EWMA, need <= 36%)',
+        opts.bookVolPct.toFixed(1) + '%',
         Math.min(100, opts.bookVolPct), vTone,
         [{ pos: 36, title: 'Bull Vol Ceiling 36%' }],
         '0% (Calm)', 'Ceiling 36% · 100%'
       ));
     }
-    if (!meters.length) {
-      meters.push(el('p', { class: 'rb-note' }, 'Load rebalancer_brief.json for live QQQ 200d MA, Breadth50, and 30d EWMA Book Vol trigger gauges.'));
+    if (!items.length) {
+      items.push(el('p', { class: 'rb-note' }, 'Load rebalancer_brief.json for live QQQ 200d MA and 30d EWMA Book Vol trigger gauges.'));
     }
-    card.replaceChildren(headTitle, ...meters);
+    if (Number.isFinite(opts.breadth50Pct)) {
+      items.push(el('p', { class: 'rb-meter-context' }, 'Diagnostic context: Book Breadth50 is ' + opts.breadth50Pct.toFixed(0) + '% above 50d MA (not an active gate; use_breadth_gate=False).'));
+    }
+    card.replaceChildren(headTitle, ...items);
   }
 
   function renderWeightsChart(items) {
@@ -464,16 +446,14 @@
     if (!card) return;
     const priced = (items || []).filter(it => Number.isFinite(it.curWt) && (it.curWt > 0 || it.postWt > 0));
     if (!priced.length) {
-      card.hidden = true;
+      card.replaceChildren(el('p', { class: 'rb-note' }, 'No priced positions to chart.'));
       return;
     }
-    card.hidden = false;
     const scaleMax = Math.max(26, ...priced.map(it => Math.max(it.curWt, it.postWt, it.capPct || 0))) + 1;
 
     const head = el('div', { class: 'rb-viz-title' });
-    head.appendChild(el('span', null, 'Position Weights: Current (Grey) vs. Kept After Trades (Green) & Hard Cap (Red Dash)'));
-    const leg = el('span', { class: 'rb-viz-sub' }, 'Green dot = Temper Lab growth-v4 passer');
-    head.appendChild(leg);
+    head.appendChild(el('span', null, 'Current (Grey) vs. Kept After Trades (Green) & Hard Cap (Red Dash)'));
+    head.appendChild(el('span', { class: 'rb-viz-sub' }, 'Green dot = Temper Lab growth-v4 passer'));
 
     const chart = el('div', { class: 'rb-wchart' });
     for (const it of priced) {
@@ -491,15 +471,142 @@
         track.appendChild(el('div', { class: 'rb-wcap', style: 'left:' + ((it.capPct / scaleMax) * 100).toFixed(2) + '%', title: 'Hard Cap: ' + it.capPct.toFixed(0) + '%' }));
       }
       row.appendChild(track);
-
       row.appendChild(el('div', { class: 'rb-wnum' }, it.curWt.toFixed(1) + '% → ' + it.postWt.toFixed(1) + '%'));
       chart.appendChild(row);
     }
     card.replaceChildren(head, chart);
   }
 
-  function renderFullBrief(brief) {
+  function renderT3Inline(tickers) {
+    const box = document.getElementById('rb-t3-inline');
+    if (!box) return;
+    if (!tickers || !tickers.length) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    frag.appendChild(el('strong', null, 'T3 Watch (' + tickers.length + '):'));
+    for (const tk of tickers) {
+      frag.appendChild(el('a', { class: 'rb-t3-chip', href: './ticker.html?t=' + encodeURIComponent(tk) }, tk));
+    }
+    box.replaceChildren(frag);
+    box.hidden = false;
+  }
+
+  function renderOrdersTable(trades, batchKey) {
+    const sec = document.getElementById('rb-orders-section');
+    const emptyBox = document.getElementById('rb-orders-empty');
+    const tbody = document.getElementById('rb-orders-body');
+    const totalsEl = document.getElementById('rb-orders-totals');
+    const resetBtn = document.getElementById('rb-reset-ticks');
+    if (!sec || !tbody) return;
+
+    if (!trades || !trades.length) {
+      sec.hidden = true;
+      if (emptyBox) emptyBox.hidden = false;
+      return;
+    }
+    sec.hidden = false;
+    if (emptyBox) emptyBox.hidden = true;
+
+    const allTicks = loadTicksMap();
+    const ticked = new Set(Array.isArray(allTicks[batchKey]) ? allTicks[batchKey] : []);
+
+    let totSell = 0;
+    let totBuy = 0;
+    let totFees = 0;
+
+    function updateTotalsText() {
+      if (!totalsEl) return;
+      const parts = [];
+      if (totSell > 0) parts.push('Sell ' + fmtUsd(totSell));
+      if (totBuy > 0) parts.push('Buy ' + fmtUsd(totBuy));
+      parts.push('Est. eToro fees $' + totFees.toFixed(1));
+      parts.push(ticked.size + '/' + trades.length + ' done');
+      totalsEl.textContent = 'Totals (' + trades.length + ' orders): ' + parts.join(' · ');
+      if (resetBtn) resetBtn.hidden = ticked.size === 0;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const t of trades) {
+      const orderKey = t.side + ':' + t.ticker;
+      const isDone = ticked.has(orderKey);
+      const tr = el('tr', isDone ? { class: 'is-done' } : null);
+      const isSell = t.side === 'SELL';
+      if (isSell) totSell += Math.abs(Number(t.delta_usd) || 0);
+      else totBuy += Math.abs(Number(t.delta_usd) || 0);
+      totFees += Number(t.etoro_fee_usd) || 0;
+
+      const tdChk = el('td', { class: 'rb-chk-col', 'data-label': 'Done' });
+      const chk = el('input', {
+        type: 'checkbox',
+        class: 'rb-done-chk',
+        'aria-label': 'Mark ' + t.side + ' ' + t.ticker + ' executed',
+      });
+      chk.checked = isDone;
+      chk.addEventListener('change', () => {
+        if (chk.checked) {
+          ticked.add(orderKey);
+          tr.classList.add('is-done');
+        } else {
+          ticked.delete(orderKey);
+          tr.classList.remove('is-done');
+        }
+        allTicks[batchKey] = Array.from(ticked);
+        saveTicksMap(allTicks);
+        updateTotalsText();
+      });
+      tdChk.appendChild(chk);
+      tr.appendChild(tdChk);
+
+      tr.appendChild(el('th', { scope: 'row', class: isSell ? 'rb-side-sell' : 'rb-side-buy' }, t.side));
+
+      const tdTk = el('td', { 'data-label': 'Ticker' });
+      tdTk.appendChild(el('a', { href: './ticker.html?t=' + encodeURIComponent(t.ticker) }, t.ticker));
+      tr.appendChild(tdTk);
+
+      tr.appendChild(el('td', { class: 'num', 'data-label': 'USD' }, fmtSignedUsd(Number(t.delta_usd))));
+      tr.appendChild(el('td', { class: 'num', 'data-label': 'Trade Sh' }, Number(t.trade_sh).toLocaleString('en-US')));
+      tr.appendChild(el('td', { class: 'num rb-keep-cell', 'data-label': 'You Keep' }, Number(t.keep_sh).toLocaleString('en-US') + ' sh (' + fmtUsd(Number(t.keep_usd)) + ')'));
+      tr.appendChild(el('td', { class: 'num', 'data-label': 'Weight' }, Number(t.cur_wt_pct).toFixed(1) + '% → ' + Number(t.tgt_wt_pct).toFixed(1) + '%'));
+      tr.appendChild(el('td', { class: 'num', 'data-label': 'eToro Fee' }, '$' + (Number(t.etoro_fee_usd) || 0).toFixed(2)));
+      const taxTxt = t.basis && t.basis !== '—' ? (t.est_tax + ' (' + t.basis + ')') : (t.est_tax || '—');
+      tr.appendChild(el('td', { 'data-label': 'Est. 23% Tax (+/-)' }, taxTxt));
+      frag.appendChild(tr);
+    }
+    tbody.replaceChildren(frag);
+    updateTotalsText();
+
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        ticked.clear();
+        delete allTicks[batchKey];
+        saveTicksMap(allTicks);
+        Array.from(tbody.querySelectorAll('tr')).forEach(row => {
+          row.classList.remove('is-done');
+          const box = row.querySelector('input[type="checkbox"]');
+          if (box) box.checked = false;
+        });
+        updateTotalsText();
+      };
+    }
+  }
+
+  function updateSubTabLabels(orderCount, holdingCount, activateSubTab, autoSelect) {
+    const oBtn = document.getElementById('rb-sub-orders');
+    const hBtn = document.getElementById('rb-sub-holdings');
+    if (oBtn) oBtn.textContent = 'Orders (' + orderCount + ')';
+    if (hBtn) hBtn.textContent = 'Holdings & Caps (' + holdingCount + ')';
+    if (autoSelect && activateSubTab) {
+      activateSubTab(orderCount > 0 ? 0 : 1, false);
+    }
+  }
+
+  function renderFullBrief(brief, extraPrices, activateSubTab, autoSelectSub) {
+    const emptyEl = document.getElementById('rb-empty-state');
     const out = document.getElementById('rb-book-output');
+    const hero = document.getElementById('rb-hero');
     const banner = document.getElementById('rb-action-banner');
     const simBar = document.getElementById('rb-sim-bar');
     const kpiBox = document.getElementById('rb-book-kpis');
@@ -508,43 +615,54 @@
     const clearBtn = document.getElementById('rb-clear-book');
     if (!out || !kpiBox || !tbody) return;
 
+    if (emptyEl) emptyEl.hidden = true;
     out.hidden = false;
     if (clearBtn) clearBtn.hidden = false;
     if (simBar) simBar.hidden = true;
     if (missingNote) missingNote.hidden = true;
 
+    const isTrade = brief.status === 'TRADE';
+    if (hero) hero.className = 'rb-hero' + (isTrade ? ' is-trade' : '');
+
     if (banner) {
-      const isTrade = brief.status === 'TRADE';
-      banner.className = 'rb-action-banner' + (isTrade ? ' is-trade' : '');
       const head = el('div', { class: 'rb-action-head' });
       head.appendChild(el('span', { class: 'rb-status-pill' + (isTrade ? ' is-trade' : '') }, brief.status));
-      head.appendChild(el('strong', null, brief.market_mood + ' · Live Preset B + IB01.L Brief (' + brief.as_of + ')'));
-      head.appendChild(el('span', { class: 'rb-tag rb-tag-muted' }, 'Target: ' + Math.round(brief.new_equity_budget * 100) + '% Eq / ' + Math.round((1 - brief.new_equity_budget) * 100) + '% Reserve'));
+      head.appendChild(el('strong', null, brief.market_mood + ' · ' + Math.round(brief.new_equity_budget * 100) + '% Stocks / ' + Math.round((1 - brief.new_equity_budget) * 100) + '% IB01.L'));
+      head.appendChild(el('span', { class: 'rb-tag rb-tag-muted' }, 'Brief ' + brief.as_of));
 
       const linesWrap = el('div', { class: 'rb-action-lines' });
-      for (const raw of (brief.market_state_lines || [])) {
-        if (raw.startsWith('Mood')) continue;
-        linesWrap.appendChild(el('div', null, raw));
+      const interesting = (brief.market_state_lines || []).filter(l => l.startsWith('Why') || l.startsWith('Buy Back') || l.startsWith('Next') || l.startsWith('Watch'));
+      for (const raw of interesting) {
+        const cleaned = raw.replace(/^[^:]+:\s*/, '');
+        const label = raw.split(':', 1)[0].trim();
+        const div = el('div');
+        div.appendChild(el('strong', null, label + ': '));
+        div.appendChild(document.createTextNode(cleaned));
+        linesWrap.appendChild(div);
       }
       banner.replaceChildren(head, linesWrap);
-      banner.hidden = false;
     }
 
-    const eqTone = brief.status === 'TRADE' ? 'is-bear' : 'is-good';
+    const qGap = (Number.isFinite(Number(brief.qqq_close)) && Number.isFinite(Number(brief.qqq_ma200)) && Number(brief.qqq_ma200) > 0)
+      ? ((Number(brief.qqq_close) / Number(brief.qqq_ma200)) - 1) * 100
+      : NaN;
+    const eqTone = isTrade ? 'is-bear' : 'is-good';
     kpiBox.replaceChildren(
-      makeKpiCard('Total Book (20/20)', fmtUsd(brief.nav_usd), brief.equity_pct.toFixed(0) + '% Eq · ' + brief.cash_pct.toFixed(0) + '% Reserve'),
-      makeKpiCard('Target Mix', Math.round(brief.new_equity_budget * 100) + '% Eq', Math.round((1 - brief.new_equity_budget) * 100) + '% Reserve (' + fmtUsd(brief.post_reserve_usd) + ')', eqTone),
-      makeKpiCard('Breadth50 (> 50d MA)', Number(brief.breadth_50_pct).toFixed(0) + '%', 'Context only (use_breadth_gate=False)', brief.breadth_50_pct <= 20 ? 'is-bear' : (brief.breadth_50_pct >= 60 ? 'is-good' : '')),
-      makeKpiCard('Book Vol (30d EWMA)', Number(brief.equity_vol_pct).toFixed(1) + '%', 'Bull ceiling 36%', brief.equity_vol_pct > 36 ? 'is-bear' : 'is-good')
+      makeKpiCard('Total Book', fmtUsd(brief.nav_usd), (brief.holdings || []).length + ' names · ' + brief.equity_pct.toFixed(0) + '% Eq'),
+      makeKpiCard('Target Mix', Math.round(brief.new_equity_budget * 100) + '% Eq', fmtUsd(brief.post_reserve_usd) + ' in IB01.L', eqTone),
+      makeKpiCard('QQQ vs 200d', Number.isFinite(qGap) ? (qGap >= 0 ? '+' : '') + qGap.toFixed(1) + '%' : '—', Number.isFinite(Number(brief.qqq_ma200)) ? 'MA $' + Number(brief.qqq_ma200).toFixed(0) : '', qGap < 0 ? 'is-bear' : 'is-good'),
+      makeKpiCard('Book Vol (30d)', Number(brief.equity_vol_pct).toFixed(1) + '%', 'Bull ceiling 36%', brief.equity_vol_pct > 36 ? 'is-bear' : 'is-good')
     );
 
     const vizGrid = document.getElementById('rb-viz-grid');
     if (vizGrid) vizGrid.hidden = false;
     const postEqPct = Math.max(0, 100 - Number(brief.post_reserve_pct || 0));
-    renderMixCard(Number(brief.equity_pct || 0), postEqPct, Number(brief.nav_usd || 0));
-    const qGap = (Number.isFinite(Number(brief.qqq_close)) && Number.isFinite(Number(brief.qqq_ma200)) && Number(brief.qqq_ma200) > 0)
-      ? ((Number(brief.qqq_close) / Number(brief.qqq_ma200)) - 1) * 100
-      : NaN;
+    const planLines = brief.reserve_plan_lines || [];
+    const ticket = planLines.length
+      ? { primary: planLines[0], secondary: planLines[1] || '' }
+      : buildReserveTicket(Number(brief.post_reserve_usd || 0), extraPrices);
+    renderMixCard(Number(brief.equity_pct || 0), postEqPct, Number(brief.nav_usd || 0), ticket);
+
     renderTriggerMeters({
       subtitle: 'As of ' + brief.as_of,
       qqqGapPct: qGap,
@@ -553,23 +671,22 @@
       breadth50Pct: Number(brief.breadth_50_pct),
       bookVolPct: Number(brief.equity_vol_pct),
     });
-    renderWeightsChart((brief.holdings || []).map(h => ({
+
+    const trades = brief.trades || [];
+    const holdings = brief.holdings || [];
+    renderOrdersTable(trades, 'brief-' + (brief.as_of || 'latest'));
+    renderT3Inline(brief.t3_watch || []);
+    renderWeightsChart(holdings.map(h => ({
       ticker: h.ticker,
       curWt: Number(h.cur_wt_pct),
       postWt: Number(h.post_wt_pct),
       capPct: Number(h.cap_pct),
       inG4: Boolean(h.in_g4),
     })));
-
-    renderOrdersTable(brief.trades || []);
-    renderReserveBox(
-      'Defensive Reserve Plan (' + fmtUsd(brief.post_reserve_usd) + ' · ' + Number(brief.post_reserve_pct).toFixed(0) + '% of book — Park Instead of 0% Cash):',
-      brief.reserve_plan_lines || []
-    );
-    renderT3Box(brief.t3_watch || []);
+    updateSubTabLabels(trades.length, holdings.length, activateSubTab, autoSelectSub);
 
     const frag = document.createDocumentFragment();
-    for (const h of (brief.holdings || [])) {
+    for (const h of holdings) {
       const tr = el('tr');
       const th = el('th', { scope: 'row' });
       th.appendChild(el('a', { href: './ticker.html?t=' + encodeURIComponent(h.ticker) }, h.ticker));
@@ -581,7 +698,7 @@
 
       const tdAct = el('td', { 'data-label': 'Action' });
       const actCls = h.action.startsWith('SELL') ? 'rb-side-sell' : (h.action.startsWith('BUY') ? 'rb-side-buy' : 'rb-tag rb-tag-muted');
-      tdAct.appendChild(el('span', { class: actCls }, h.action + ' → ' + h.keep_sh + ' sh'));
+      tdAct.appendChild(el('span', { class: actCls }, h.action === 'HOLD' ? 'HOLD' : (h.action + ' → ' + h.keep_sh + ' sh')));
       tr.appendChild(tdAct);
 
       tr.appendChild(el('td', { class: 'num', 'data-label': 'Shares' }, Number(h.shares).toLocaleString('en-US')));
@@ -609,8 +726,23 @@
     tbody.replaceChildren(frag);
   }
 
-  function renderPortfolioSimulator(book, desk, extraPrices, simPresetId, onSelectPreset, onManualPriceChange) {
+  function buildReserveTicket(resAmt, extraPrices) {
+    if (!Number.isFinite(resAmt) || resAmt <= 0) return null;
+    const extP = (extraPrices && extraPrices.prices) || {};
+    const ib01Px = extP['IB01.L'] && Number(extP['IB01.L'].price) > 0 ? Number(extP['IB01.L'].price) : null;
+    const sgovPx = extP.SGOV && Number(extP.SGOV.price) > 0 ? Number(extP.SGOV.price) : null;
+    const ib01Sh = ib01Px ? ' (~' + Math.round(resAmt / ib01Px).toLocaleString('en-US') + ' sh @ $' + ib01Px.toFixed(2) + ')' : '';
+    const sgovSh = sgovPx ? ' (~' + Math.round(resAmt / sgovPx).toLocaleString('en-US') + ' sh @ $' + sgovPx.toFixed(2) + ')' : '';
+    return {
+      primary: 'Reserve Ticket (100% UCITS T-Bills): ' + fmtUsd(resAmt) + ' IB01.L' + ib01Sh + ' · $0 eToro fee',
+      secondary: 'US Twin: ' + fmtUsd(resAmt) + ' SGOV' + sgovSh + ' · zero gold volatility',
+    };
+  }
+
+  function renderPortfolioSimulator(book, desk, extraPrices, simPresetId, onSelectPreset, onManualPriceChange, activateSubTab, autoSelectSub) {
+    const emptyEl = document.getElementById('rb-empty-state');
     const out = document.getElementById('rb-book-output');
+    const hero = document.getElementById('rb-hero');
     const banner = document.getElementById('rb-action-banner');
     const simBar = document.getElementById('rb-sim-bar');
     const simBtns = document.getElementById('rb-sim-buttons');
@@ -624,19 +756,19 @@
     const manualPrices = loadManualPrices();
     const sum = summarizeBookAgainstSnapshot(book, desk, manualPrices, preset.targetEq, extraPrices);
 
+    if (emptyEl) emptyEl.hidden = true;
     out.hidden = false;
     if (clearBtn) clearBtn.hidden = false;
-    renderT3Box([]);
+    renderT3Inline([]);
 
+    if (hero) hero.className = 'rb-hero is-sim';
     if (banner) {
-      banner.className = 'rb-action-banner is-sim';
       const head = el('div', { class: 'rb-action-head' });
       head.appendChild(el('span', { class: 'rb-status-pill is-sim' }, 'SIMULATOR'));
-      head.appendChild(el('strong', null, 'Raw my_portfolio.json loaded — Previewing: ' + preset.label));
+      head.appendChild(el('strong', null, 'Raw my_portfolio.json · ' + preset.label));
       const hint = el('div', { class: 'rb-action-lines' });
-      hint.appendChild(el('div', null, 'Tip: Load rebalancer_brief.json from your private financial-intelligence repo for exact live Yahoo 20/20 prices, Breadth50, 30d EWMA vol, and 23% FIFO tax estimates.'));
+      hint.appendChild(el('div', null, 'Load rebalancer_brief.json from your private repo for exact 23% FIFO tax, QQQ 200d MA streak, and 30d EWMA book volatility.'));
       banner.replaceChildren(head, hint);
-      banner.hidden = false;
     }
 
     if (simBar && simBtns) {
@@ -651,16 +783,17 @@
     }
 
     kpiBox.replaceChildren(
-      makeKpiCard('Priced Book Value', fmtUsd(sum.nav), 'Last trade: ' + (book.last_trade_date || '—')),
-      makeKpiCard('Current Mix', sum.eqPct.toFixed(1) + '% Eq', sum.resPct.toFixed(1) + '% Reserve (' + fmtUsd(sum.reserveTotal) + ')'),
-      makeKpiCard('Simulated Reserve', fmtUsd(sum.postReserve), preset.targetEq !== null ? 'At ' + Math.round(preset.targetEq * 100) + '% Target Eq' : 'No trade simulated'),
-      makeKpiCard('growth-v4 Passers', sum.g4Count + ' / ' + sum.growthCount, 'Positive-only conviction tilt', 'is-good')
+      makeKpiCard('Priced Book', fmtUsd(sum.nav), 'Last trade: ' + (book.last_trade_date || '—')),
+      makeKpiCard('Current Mix', sum.eqPct.toFixed(0) + '% Eq', fmtUsd(sum.reserveTotal) + ' reserve'),
+      makeKpiCard('Simulated IB01.L', fmtUsd(sum.postReserve), preset.targetEq !== null ? 'At ' + Math.round(preset.targetEq * 100) + '% Eq' : 'No trade simulated'),
+      makeKpiCard('growth-v4 Pass', sum.g4Count + ' / ' + sum.growthCount, 'Positive-only tilt', 'is-good')
     );
 
     const vizGrid = document.getElementById('rb-viz-grid');
     if (vizGrid) vizGrid.hidden = false;
     const postEqPct = sum.nav > 0 ? Math.max(0, (1 - sum.postReserve / sum.nav) * 100) : 0;
-    renderMixCard(sum.eqPct, postEqPct, sum.nav);
+    const resAmt = sum.postReserve >= sum.nav * 0.10 ? sum.postReserve : sum.nav * 0.80;
+    renderMixCard(sum.eqPct, postEqPct, sum.nav, buildReserveTicket(resAmt, extraPrices));
     renderTriggerMeters({ subtitle: 'Simulator (' + preset.label + ')' });
     renderWeightsChart(sum.rows.filter(r => !r.isReserve && r.weightPct !== null).map(r => ({
       ticker: r.symbol,
@@ -670,18 +803,8 @@
       inG4: r.rank !== null,
     })));
 
-    renderOrdersTable(sum.simTrades);
-
-    const resAmt = sum.postReserve >= sum.nav * 0.10 ? sum.postReserve : sum.nav * 0.81;
-    const extP = (extraPrices && extraPrices.prices) || {};
-    const ib01Px = extP['IB01.L'] && Number(extP['IB01.L'].price) > 0 ? Number(extP['IB01.L'].price) : null;
-    const sgovPx = extP.SGOV && Number(extP.SGOV.price) > 0 ? Number(extP.SGOV.price) : null;
-    const ib01Sh = ib01Px ? ' (~' + Math.round(resAmt / ib01Px).toLocaleString('en-US') + ' sh @ $' + ib01Px.toFixed(2) + ')' : '';
-    const sgovSh = sgovPx ? ' (~' + Math.round(resAmt / sgovPx).toLocaleString('en-US') + ' sh @ $' + sgovPx.toFixed(2) + ')' : '';
-    renderReserveBox('Defensive Reserve Plan (' + fmtUsd(resAmt) + ' — 100% IB01.L UCITS T-Bills):', [
-      'Primary (100% UCITS T-Bills, -29.7% MDD / 1.45 Calmar): ' + fmtUsd(resAmt) + ' IB01.L' + ib01Sh + ' — USD 0–1yr Treasuries, accumulating, $0 eToro ETF fee, zero gold volatility',
-      'US Twin (if available): ' + fmtUsd(resAmt) + ' SGOV' + sgovSh + ' — 0–3m US T-Bills (distributing)',
-    ]);
+    renderOrdersTable(sum.simTrades, 'sim-' + preset.id);
+    updateSubTabLabels(sum.simTrades.length, sum.rows.length, activateSubTab, autoSelectSub);
 
     const frag = document.createDocumentFragment();
     for (const r of sum.rows) {
@@ -743,7 +866,7 @@
 
     if (missingNote) {
       if (sum.missing.length) {
-        missingNote.textContent = 'Type a USD price above (saved in your browser only) or load rebalancer_brief.json to auto-price: ' + sum.missing.join(', ');
+        missingNote.textContent = 'Type a USD price above (saved in browser only) or load rebalancer_brief.json to auto-price: ' + sum.missing.join(', ');
         missingNote.hidden = false;
       } else {
         missingNote.hidden = true;
@@ -787,7 +910,6 @@
         if (typeof av === 'string') return av.localeCompare(bv) * mult;
         return (av - bv) * mult;
       }
-      // Tie-breaker: 5y End ($) desc, then CAGR desc
       const endDiff = readVal(b, 'end') - readVal(a, 'end');
       if (endDiff !== 0) return endDiff;
       return readVal(b, 'cagr') - readVal(a, 'cagr');
@@ -827,6 +949,27 @@
 
   function start() {
     if (!isResearcherMode()) return;
+
+    // 1. Main 2-tab switcher (Action Desk | Playbook & Backtest)
+    const tabDesk = document.getElementById('rb-tab-desk');
+    const tabPlay = document.getElementById('rb-tab-playbook');
+    const panelDesk = document.getElementById('rb-panel-desk');
+    const panelPlay = document.getElementById('rb-panel-playbook');
+    if (tabDesk && tabPlay && panelDesk && panelPlay) {
+      wireTabGroup([tabDesk, tabPlay], [panelDesk, panelPlay]);
+    }
+
+    // 2. Action Desk sub-tab switcher (Orders | Holdings & Caps | Weight Chart)
+    const subOrders = document.getElementById('rb-sub-orders');
+    const subHoldings = document.getElementById('rb-sub-holdings');
+    const subWeights = document.getElementById('rb-sub-weights');
+    const viewOrders = document.getElementById('rb-view-orders');
+    const viewHoldings = document.getElementById('rb-view-holdings');
+    const viewWeights = document.getElementById('rb-view-weights');
+    const activateSubTab = (subOrders && subHoldings && subWeights)
+      ? wireTabGroup([subOrders, subHoldings, subWeights], [viewOrders, viewHoldings, viewWeights])
+      : null;
+
     wireBenchTableSort();
 
     let cachedDesk = null;
@@ -836,24 +979,28 @@
     const msg = document.getElementById('rb-book-msg');
     const setMsg = text => { if (msg) msg.textContent = text; };
 
-    function renderCurrent() {
+    function renderCurrent(autoSelectSub) {
+      const emptyEl = document.getElementById('rb-empty-state');
       const out = document.getElementById('rb-book-output');
       const clearBtn = document.getElementById('rb-clear-book');
       if (!currentPayload) {
         if (out) out.hidden = true;
         if (clearBtn) clearBtn.hidden = true;
+        if (emptyEl) emptyEl.hidden = false;
         return;
       }
       if (currentPayload.kind === 'brief') {
-        renderFullBrief(currentPayload.data);
+        renderFullBrief(currentPayload.data, cachedExtra, activateSubTab, autoSelectSub);
       } else {
         renderPortfolioSimulator(
           currentPayload.data,
           cachedDesk,
           cachedExtra,
           simPresetId,
-          nextId => { simPresetId = nextId; renderCurrent(); },
-          (sym, price) => { saveManualPrice(sym, price); renderCurrent(); }
+          nextId => { simPresetId = nextId; renderCurrent(true); },
+          (sym, price) => { saveManualPrice(sym, price); renderCurrent(false); },
+          activateSubTab,
+          autoSelectSub
         );
       }
     }
@@ -865,14 +1012,14 @@
     ]).then(([mood, desk, extra]) => {
       cachedDesk = desk;
       cachedExtra = extra;
-      renderRegime(mood, desk);
+      renderRegimeAndFeed(mood, desk, extra);
       const saved = loadStoredPayload();
       if (saved) {
         currentPayload = saved;
-        renderCurrent();
+        renderCurrent(true);
         setMsg(saved.kind === 'brief'
-          ? 'Loaded saved Preset B+ brief (' + saved.data.as_of + ' · ' + (saved.data.holdings || []).length + ' holdings).'
-          : 'Loaded saved portfolio (' + Object.keys(saved.data.holdings).length + ' positions).');
+          ? 'Loaded brief (' + saved.data.as_of + ' · ' + (saved.data.holdings || []).length + ' holdings)'
+          : 'Loaded portfolio (' + Object.keys(saved.data.holdings).length + ' positions)');
       }
     });
 
@@ -883,8 +1030,8 @@
         if (!file) return;
         file.text().then(text => {
           currentPayload = saveStoredPayload(text);
-          renderCurrent();
-          setMsg('Loaded ' + file.name + ' locally (' + currentPayload.kind + ').');
+          renderCurrent(true);
+          setMsg('Loaded ' + file.name + ' (' + currentPayload.kind + ')');
         }).catch(err => setMsg('Invalid JSON: ' + err.message));
       });
     }
@@ -904,10 +1051,10 @@
       pasteApply.addEventListener('click', () => {
         try {
           currentPayload = saveStoredPayload(pasteArea.value);
-          renderCurrent();
+          renderCurrent(true);
           if (pastePanel) pastePanel.hidden = true;
           if (pasteToggle) pasteToggle.setAttribute('aria-expanded', 'false');
-          setMsg('Saved pasted ' + currentPayload.kind + ' in browser localStorage.');
+          setMsg('Saved pasted ' + currentPayload.kind + ' locally');
         } catch (err) {
           setMsg('Invalid JSON: ' + err.message);
         }
@@ -919,8 +1066,8 @@
       clearBtn.addEventListener('click', () => {
         try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
         currentPayload = null;
-        renderCurrent();
-        setMsg('Cleared browser data.');
+        renderCurrent(false);
+        setMsg('Load rebalancer_brief.json or my_portfolio.json');
       });
     }
   }

@@ -1,39 +1,174 @@
-/* Researcher-only (?mode=0) Preset B+ Rebalancer leg styles */
+/* Researcher-only (?mode=0) Preset B + IB01.L Rebalancer leg — native Temper Lab styling */
+
+/* 1. Compact Header + Inline Native Tabs (matching watchlist.css) */
+.rb-heading {
+  align-items: center;
+  padding-top: 20px;
+  padding-bottom: 12px;
+}
+
+.rb-head-main { min-width: 0; }
+.rb-head-main p { margin-top: 6px; }
+
+.rb-title-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+.rb-title-bar h1 { margin: 0; }
+
+.rb-tabs {
+  display: inline-flex;
+  gap: 3px;
+  background: #edf1ee;
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.rb-tabs [role="tab"] {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 6px 14px 7px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #52665a;
+  cursor: pointer;
+}
+
+.rb-tabs [role="tab"]:focus:not(:focus-visible) { outline: none; }
+.rb-tabs [role="tab"]:focus-visible { outline: 2px solid #1e6547; outline-offset: 2px; }
+
+.rb-tabs [role="tab"][aria-selected="true"] {
+  background: #fff;
+  color: #164d35;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(20, 40, 30, 0.08);
+}
+
+.rb-tabs [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: #1e6547;
+}
+
+/* 2. Surfaces & Section Layout */
+.rebalancer-page .rb-surface {
+  margin: 0 28px 20px;
+  padding: 0;
+  overflow: hidden;
+}
 
 .rebalancer-page .rb-section {
-  margin: 0 28px 20px;
-  padding: 20px 22px;
+  margin: 0 28px 18px;
+  padding: 18px 20px;
 }
 
 .rb-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
 
 .rb-section h2 {
-  margin: 0 0 10px;
-  font-size: 17px;
+  margin: 0 0 8px;
+  font-size: 16px;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 
-.rb-section-head h2 {
-  margin: 0;
-}
+.rb-section-head h2 { margin: 0; }
 
 .rb-lead {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   color: var(--muted);
-  font-size: 13px;
-  max-width: 780px;
+  font-size: 12.5px;
+  max-width: 820px;
+}
+
+.rb-param-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f2f6f3;
+  border: 1px solid #d5e2d8;
+  color: #2f5542;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Compact 1-Line Toolbar (matching .wl-tools) */
+.rb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line, #e3e8e3);
+  background: #fbfcfa;
+}
+
+.rb-tools .rb-sep {
+  width: 1px;
+  height: 20px;
+  background: #dde5df;
+  margin: 0 2px;
+}
+
+.rb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #cdd8d0;
+  background: #fff;
+  color: #244734;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rb-btn:hover,
+.rb-btn:focus-visible {
+  background: #f1f6f2;
+  border-color: #97b5a1;
+}
+
+.rb-btn-primary {
+  background: #1e6547;
+  border-color: #1e6547;
+  color: #fff;
+}
+
+.rb-btn-primary:hover,
+.rb-btn-primary:focus-visible {
+  background: #164d35;
+  border-color: #164d35;
+  color: #fff;
+}
+
+.rb-btn-muted { color: var(--muted); }
+
+.rb-msg {
+  font-size: 12px;
+  color: #52665a;
 }
 
 .rb-privacy-pill {
-  padding: 5px 10px;
+  margin-left: auto;
+  padding: 4px 9px;
   border-radius: 999px;
   background: #edf5ef;
   border: 1px solid #c6dccb;
@@ -42,117 +177,23 @@
   font-weight: 600;
 }
 
-.rb-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-  gap: 12px;
-  margin: 10px 0 14px;
-}
-
-.rb-kpi {
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #fbfcfa;
-}
-
-.rb-kpi-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.rb-kpi-val {
-  margin-top: 4px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.rb-kpi-sub {
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: var(--muted);
-}
-
-.rb-kpi.is-good .rb-kpi-val { color: #166534; }
-.rb-kpi.is-warn .rb-kpi-val { color: #9a3412; }
-.rb-kpi.is-bear .rb-kpi-val { color: #b91c1c; }
-
-.rb-callout {
-  padding: 11px 14px;
-  border-left: 3px solid var(--green);
-  background: #f2f7f3;
-  border-radius: 0 8px 8px 0;
-  font-size: 13px;
-  color: var(--ink);
-}
-
 .rb-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-
-.rb-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid #c8d7cc;
-  background: #fff;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.rb-btn:hover,
-.rb-btn:focus-visible {
-  background: #f0f5f1;
-  border-color: #9ab8a4;
-}
-
-.rb-btn-primary {
-  background: var(--green);
-  border-color: var(--green);
-  color: #fff;
-}
-
-.rb-btn-primary:hover,
-.rb-btn-primary:focus-visible {
-  background: #175239;
-  border-color: #175239;
-  color: #fff;
-}
-
-.rb-btn-muted {
-  color: var(--muted);
-}
-
-.rb-msg {
-  font-size: 12.5px;
-  color: var(--muted);
 }
 
 .rb-paste-panel {
-  margin: 0 0 14px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: #fbfcfa;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #f8faf8;
 }
 
 .rb-paste-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -160,61 +201,90 @@
   width: 100%;
   padding: 8px 10px;
   border: 1px solid #cddbd1;
-  border-radius: 6px;
+  border-radius: 7px;
   font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--ink);
   background: #fff;
   margin-bottom: 8px;
 }
 
-.rb-reserve-box {
-  margin: 14px 0;
-  padding: 12px 14px;
-  border-left: 3px solid #166534;
-  background: #f0fdf4;
+/* 4. Empty State (hidden automatically once a file is loaded) */
+.rb-empty {
+  padding: 20px 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.rb-empty[hidden] { display: none; }
+.rb-empty-head h2 { margin: 0; font-size: 15.5px; color: #1d4431; }
+.rb-empty-head p { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); max-width: 760px; }
+
+.rb-empty-note {
+  margin: 0;
+  padding: 10px 13px;
+  border-left: 3px solid var(--green);
+  background: #f3f8f4;
   border-radius: 0 8px 8px 0;
-  font-size: 13px;
+  font-size: 12.5px;
+  color: var(--ink);
 }
 
-.rb-reserve-box ul {
-  margin: 6px 0 0;
-  padding-left: 18px;
+/* 5. Loaded Action Desk Workspace */
+.rb-workspace {
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 14px;
 }
 
-.rb-action-banner {
-  margin: 0 0 14px;
+.rb-workspace[hidden] { display: none; }
+
+/* Unified Hero Decision Card */
+.rb-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  gap: 14px;
   padding: 14px 16px;
-  border-radius: 10px;
   border: 1px solid var(--line);
-  border-left: 4px solid var(--green);
+  border-left: 4px solid #1e6547;
+  border-radius: 10px;
   background: #f6fbf7;
-  font-size: 13px;
+  align-items: center;
 }
 
-.rb-action-banner.is-trade {
+.rb-hero.is-trade {
   border-left-color: #dc2626;
-  background: #fef6f6;
+  background: #fef7f7;
 }
 
-.rb-action-banner.is-sim {
+.rb-hero.is-sim {
   border-left-color: #2563eb;
   background: #f4f8ff;
+}
+
+.rb-hero-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
 .rb-action-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   flex-wrap: wrap;
-  margin-bottom: 6px;
+}
+
+.rb-action-head strong {
+  font-size: 14.5px;
+  color: var(--ink);
 }
 
 .rb-status-pill {
   padding: 3px 9px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   background: #166534;
   color: #fff;
 }
@@ -224,25 +294,73 @@
 
 .rb-action-lines {
   display: grid;
-  gap: 4px;
-  margin-top: 6px;
-  color: var(--ink);
+  gap: 3px;
+  font-size: 12.5px;
+  color: #32443a;
+  line-height: 1.45;
 }
 
+.rb-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rb-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 10px;
+}
+
+.rb-kpi {
+  padding: 9px 11px;
+  border: 1px solid rgba(30, 80, 55, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.rb-kpi-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.rb-kpi-val {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-kpi-sub {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.rb-kpi.is-good .rb-kpi-val { color: #166534; }
+.rb-kpi.is-warn .rb-kpi-val { color: #9a3412; }
+.rb-kpi.is-bear .rb-kpi-val { color: #b91c1c; }
+
+/* Simulator preset strip */
 .rb-sim-bar {
   display: flex;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fbfcfa;
 }
 
+.rb-sim-bar[hidden] { display: none; }
+
 .rb-sim-label {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -254,97 +372,41 @@
 }
 
 .rb-sim-btn {
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 7px;
   border: 1px solid #cddbd1;
   background: #fff;
   color: var(--ink);
   font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .rb-sim-btn[aria-pressed="true"] {
-  background: var(--green);
-  border-color: var(--green);
+  background: #1e6547;
+  border-color: #1e6547;
   color: #fff;
 }
 
-.rb-subhead {
-  margin: 18px 0 8px;
-  font-size: 14.5px;
-  color: var(--ink);
-}
-
-.rb-t3-box {
-  margin: 14px 0;
-  padding: 11px 14px;
-  border-left: 3px solid #d97706;
-  background: #fffbeb;
-  border-radius: 0 8px 8px 0;
-  font-size: 13px;
-}
-
-.rb-t3-links {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-
-.rb-t3-chip {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid #f59e0b;
-  color: #92400e;
-  font-size: 12px;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.rb-t3-chip:hover {
-  background: #fef3c7;
-}
-
-.rb-price-input {
-  width: 82px;
-  padding: 3px 6px;
-  border: 1px solid #cddbd1;
-  border-radius: 5px;
-  text-align: right;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  background: #fffdf5;
-  color: var(--ink);
-}
-
-.rb-side-sell { color: #b91c1c; font-weight: 700; }
-.rb-side-buy { color: #166534; font-weight: 700; }
-.rb-keep-cell { color: #0f766e; font-weight: 650; }
-
-/* Pure-CSS / SVG Decision Visualizations (Zero external libs) */
+/* 6. 2-Column Visual Summary (Mix + Reserve Ticket | 2 Live Trigger Gauges) */
 .rb-viz-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
-  margin: 4px 0 14px;
+  gap: 12px;
 }
 
+.rb-viz-grid[hidden] { display: none; }
+
 .rb-viz-card {
-  padding: 14px 16px;
+  padding: 13px 15px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fbfcfa;
 }
 
-.rb-weights-card {
-  margin: 0 0 16px;
-}
-
 .rb-viz-title {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ink);
   display: flex;
@@ -359,22 +421,19 @@
   color: var(--muted);
 }
 
-/* 1. Before vs After Stacked Mix Bars */
-.rb-mix-row {
-  margin-bottom: 10px;
-}
+.rb-mix-row { margin-bottom: 9px; }
 
 .rb-mix-head {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11.5px;
   margin-bottom: 4px;
   color: var(--ink);
 }
 
 .rb-mix-track {
   display: flex;
-  height: 22px;
+  height: 20px;
   border-radius: 6px;
   overflow: hidden;
   background: #e7ede8;
@@ -385,7 +444,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
@@ -395,39 +454,28 @@
 
 .rb-seg-eq { background: #1e6547; }
 .rb-seg-tbill { background: #2563eb; }
-.rb-seg-gold { background: #ca8a04; }
 .rb-seg-cash { background: #64748b; }
 
-.rb-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-  font-size: 11.5px;
-  color: var(--muted);
+.rb-reserve-ticket {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid #cde0d3;
+  background: #eef7f1;
+  font-size: 12px;
+  color: #19422e;
+  display: grid;
+  gap: 3px;
 }
 
-.rb-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.rb-reserve-ticket small {
+  color: #4b6355;
+  font-size: 11px;
 }
 
-.rb-swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  display: inline-block;
-}
-
-/* 2. Risk & Buy-Back Threshold Meters */
-.rb-meter {
-  margin-bottom: 11px;
-}
-
-.rb-meter:last-child {
-  margin-bottom: 0;
-}
+/* Trigger Meters */
+.rb-meter { margin-bottom: 12px; }
+.rb-meter:last-of-type { margin-bottom: 0; }
 
 .rb-meter-head {
   display: flex;
@@ -438,7 +486,7 @@
 
 .rb-meter-track {
   position: relative;
-  height: 12px;
+  height: 11px;
   border-radius: 999px;
   background: #e7ede8;
   overflow: visible;
@@ -471,11 +519,135 @@
   margin-top: 3px;
 }
 
-/* 3. Per-Stock Current vs Post-Trade Weight Chart with Cap Markers */
-.rb-wchart {
-  display: grid;
-  gap: 6px;
+.rb-meter-context {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #e4ebe6;
+  font-size: 11.5px;
+  color: var(--muted);
 }
+
+/* 7. Sub-Tab Switcher (Orders | Holdings & Caps | Weight Chart) */
+.rb-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.rb-subtabs {
+  display: inline-flex;
+  gap: 3px;
+  background: #edf1ee;
+  padding: 3px;
+  border-radius: 8px;
+}
+
+.rb-subtabs [role="tab"] {
+  border: 0;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #52665a;
+  cursor: pointer;
+}
+
+.rb-subtabs [role="tab"][aria-selected="true"] {
+  background: #fff;
+  color: #164d35;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(20, 40, 30, 0.08);
+}
+
+.rb-subtabs [role="tab"]:focus-visible {
+  outline: 2px solid #1e6547;
+  outline-offset: 2px;
+}
+
+.rb-t3-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #92400e;
+}
+
+.rb-t3-inline[hidden] { display: none; }
+
+.rb-t3-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.rb-t3-chip:hover { background: #fef3c7; }
+
+.rb-hold-box {
+  padding: 16px;
+  border: 1px solid #cde0d3;
+  border-radius: 8px;
+  background: #f2f9f4;
+  font-size: 13px;
+  color: #184a31;
+}
+
+.rb-hold-box[hidden] { display: none; }
+
+/* Execution checkboxes inside Orders table */
+.rb-chk-col {
+  width: 44px;
+  text-align: center;
+}
+
+.rb-done-chk {
+  width: 15px;
+  height: 15px;
+  accent-color: #1e6547;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.rb-orders-table tbody tr.is-done td,
+.rb-orders-table tbody tr.is-done th {
+  opacity: 0.48;
+  text-decoration: line-through;
+  background: #f8faf8;
+}
+
+.rb-orders-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.rb-link-btn {
+  border: 0;
+  background: none;
+  color: #1e6547;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.rb-link-btn:hover { text-decoration: underline; }
+
+/* Weight Chart (Sub-Tab 3) */
+.rb-wchart { display: grid; gap: 6px; }
 
 .rb-wrow {
   display: grid;
@@ -547,14 +719,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .rb-wrow {
-    grid-template-columns: 54px 1fr 84px;
-    gap: 6px;
-    font-size: 11px;
-  }
-}
-
+/* 8. Tab 2: Playbook Rules, Callout, Extra Feed & Inline Backtest Bars */
 .rb-rules-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -562,7 +727,7 @@
 }
 
 .rb-rule-card {
-  padding: 14px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fbfcfa;
@@ -570,7 +735,7 @@
 
 .rb-rule-card h3 {
   margin: 0 0 6px;
-  font-size: 14px;
+  font-size: 13.5px;
   color: #1e4d37;
 }
 
@@ -581,11 +746,76 @@
   line-height: 1.5;
 }
 
-/* Responsive accessible data tables (Modern Web Guidance: sticky headers + @container stack) */
+.rb-callout {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border-left: 3px solid var(--green);
+  background: #f2f7f3;
+  border-radius: 0 8px 8px 0;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.rb-extra-feed {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.rb-extra-feed[hidden] { display: none; }
+
+.rb-feed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #d7e2da;
+  background: #fbfcfa;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.rb-feed-chip strong { color: #164d35; }
+
+/* Inline visual bars inside Section 4 Backtest cells */
+.rb-bar-cell {
+  min-width: 96px;
+}
+
+.rb-cell-bar {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  padding: 2px 6px;
+  border-radius: 4px;
+  z-index: 0;
+}
+
+.rb-cell-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--pct, 0%);
+  border-radius: 4px;
+  z-index: -1;
+}
+
+.rb-bar-end::before { background: rgba(30, 101, 71, 0.12); }
+.rb-bar-dd::before { background: rgba(220, 38, 38, 0.10); }
+.rb-bar-dd-ok::before { background: rgba(22, 163, 74, 0.14); }
+
+/* 9. Accessible Responsive Tables */
 .rb-table-wrap {
   overflow: auto;
   max-inline-size: 100%;
-  max-block-size: min(560px, 75vh);
+  max-block-size: min(540px, 70vh);
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
@@ -650,21 +880,35 @@
   font-weight: 700;
 }
 
-.rb-table a:hover {
-  text-decoration: underline;
-}
+.rb-table a:hover { text-decoration: underline; }
 
 .rb-row-highlight td,
 .rb-row-highlight th {
   background: #f3faf5;
 }
 
+.rb-price-input {
+  width: 82px;
+  padding: 3px 6px;
+  border: 1px solid #cddbd1;
+  border-radius: 5px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: #fffdf5;
+  color: var(--ink);
+}
+
+.rb-side-sell { color: #b91c1c; font-weight: 700; }
+.rb-side-buy { color: #166534; font-weight: 700; }
+.rb-keep-cell { color: #0f766e; font-weight: 650; }
+
 .rb-tag {
   display: inline-block;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 650;
   white-space: nowrap;
 }
 
@@ -674,7 +918,7 @@
 .rb-tag-muted { background: #f1f5f2; color: #5d7263; }
 
 .rb-note {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--muted);
 }
@@ -691,6 +935,7 @@
   border: 0;
 }
 
+/* Clickable sort buttons in Backtest table */
 .rb-sort-btn {
   all: unset;
   box-sizing: border-box;
@@ -704,9 +949,7 @@
 }
 
 .rb-sort-btn:hover,
-.rb-sort-btn:focus-visible {
-  color: var(--green);
-}
+.rb-sort-btn:focus-visible { color: var(--green); }
 
 .rb-sort-btn:focus-visible {
   outline: 2px solid var(--green);
@@ -714,24 +957,15 @@
   border-radius: 3px;
 }
 
-.rb-bench-table th[aria-sort] .rb-sort-btn {
-  color: var(--green);
-}
+.rb-bench-table th[aria-sort] .rb-sort-btn { color: var(--green); }
+.rb-bench-table th[aria-sort="descending"] .rb-sort-btn::after { content: "▾"; font-size: 11px; }
+.rb-bench-table th[aria-sort="ascending"] .rb-sort-btn::after { content: "▴"; font-size: 11px; }
+.rb-bench-table th[data-sort-key]:not([aria-sort]) .rb-sort-btn::after { content: "⇅"; font-size: 10px; opacity: 0.45; }
 
-.rb-bench-table th[aria-sort="descending"] .rb-sort-btn::after {
-  content: "▾";
-  font-size: 11px;
-}
-
-.rb-bench-table th[aria-sort="ascending"] .rb-sort-btn::after {
-  content: "▴";
-  font-size: 11px;
-}
-
-.rb-bench-table th[data-sort-key]:not([aria-sort]) .rb-sort-btn::after {
-  content: "⇅";
-  font-size: 10px;
-  opacity: 0.45;
+@media (max-width: 960px) {
+  .rb-hero {
+    grid-template-columns: 1fr;
+  }
 }
 
 @container (width < 640px) {
@@ -744,9 +978,7 @@
     display: block;
   }
 
-  .rb-table thead {
-    display: none;
-  }
+  .rb-table thead { display: none; }
 
   .rb-table tr {
     padding: 8px 10px;
@@ -781,8 +1013,18 @@
 }
 
 @media (max-width: 860px) {
+  .rebalancer-page .rb-surface,
   .rebalancer-page .rb-section {
     margin: 0 14px 16px;
-    padding: 16px;
+  }
+
+  .rb-privacy-pill { margin-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .rb-wrow {
+    grid-template-columns: 54px 1fr 84px;
+    gap: 6px;
+    font-size: 11px;
   }
 }

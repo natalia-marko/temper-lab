@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Researcher-only Preset B + IB01.L portfolio rebalancing workspace for Temper Lab: rules, regime gauges, and private browser-local action cockpit." />
+    <meta name="description" content="Researcher-only Preset B + IB01.L portfolio rebalancing workspace for Temper Lab: action desk, rules, and 5-year research summary." />
     <title>Temper Lab — Rebalancer</title>
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
-    <link rel="stylesheet" href="./rebalancer.css?v=261afe0c20f5" />
+    <link rel="stylesheet" href="./rebalancer.css?v=5e3b63bad900" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body class="rebalancer-page">
@@ -50,206 +50,244 @@
         </div>
 
         <div data-researcher-only>
-          <section class="heading">
-            <div>
+          <section class="heading rb-heading">
+            <div class="rb-head-main">
               <div class="eyebrow">PORTFOLIO CONTROL · ?MODE=0</div>
-              <h1>Preset B + IB01.L Rebalancer</h1>
-              <p>Simple deterministic rebalancing (T1 + T2 + T5 + Temper Lab <code>growth-v4</code> + 100% <code>IB01.L</code> UCITS USD T-Bill Reserve, <code>use_breadth_gate=False</code>). Live automation runs privately in GitHub Actions; any brief or portfolio file loaded here stays strictly inside your browser.</p>
+              <div class="rb-title-bar">
+                <h1>Rebalancer</h1>
+                <div class="rb-tabs" role="tablist" aria-label="Rebalancer views">
+                  <button type="button" id="rb-tab-desk" role="tab" aria-selected="true" aria-controls="rb-panel-desk">Action Desk</button>
+                  <button type="button" id="rb-tab-playbook" role="tab" aria-selected="false" aria-controls="rb-panel-playbook">Playbook &amp; Backtest</button>
+                </div>
+              </div>
+              <p>Preset B + <code>IB01.L</code> (T1 + T2 + T5 + Temper Lab <code>growth-v4</code>). Private files stay strictly in your browser.</p>
             </div>
             <div class="snapshot-status">
-              <span id="rb-week-chip" class="week" role="status">Loading snapshot…</span>
-              <small id="rb-status-note">Public files hold zero personal balances.</small>
+              <span id="rb-week-chip" class="week" role="status">Loading…</span>
+              <small id="rb-status-note">Public files hold zero balances.</small>
             </div>
           </section>
 
-          <section class="surface rb-section" aria-labelledby="rb-regime-title">
-            <div class="rb-section-head">
-              <h2 id="rb-regime-title">1. Live Temper Lab Regime &amp; Trigger Inputs</h2>
-              <span class="badge" id="rb-g4-badge">growth-v4: —</span>
-            </div>
-            <div id="rb-regime-cards" class="rb-kpi-grid" role="status"></div>
-            <div class="rb-callout">
-              <strong>Buy-Back Trigger (Automated Mon–Fri 23:30 CET via GitHub Actions):</strong>
-              Fires once when <strong>QQQ &ge; 200d MA for 5 straight sessions</strong> AND normalized 30d EWMA book vol cools to <strong>&le; 36%</strong>. Auto-rearms on a new 5-day QQQ bear cycle.
-            </div>
-          </section>
-
-          <section class="surface rb-section" aria-labelledby="rb-book-title">
-            <div class="rb-section-head">
-              <h2 id="rb-book-title">2. Private Browser-Local Action Cockpit</h2>
-              <span class="rb-privacy-pill">Browser localStorage only · Never uploaded</span>
-            </div>
-            <p class="rb-lead">Load <code>rebalancer_brief.json</code> (full 20/20 live Preset B + IB01.L orders, taxes &amp; prices from your private repo) or <code>my_portfolio.json</code> (browser-side simulator with auto-priced extra tickers).</p>
-            <div class="rb-controls">
+          <!-- TAB 1: ACTION DESK -->
+          <section id="rb-panel-desk" class="surface rb-surface" role="tabpanel" aria-labelledby="rb-tab-desk">
+            <div class="rb-tools">
               <label class="rb-btn rb-btn-primary">
-                <span>Load brief or portfolio JSON</span>
+                <span>Load JSON</span>
                 <input id="rb-file-input" class="sr-only" type="file" accept=".json,application/json" />
               </label>
               <button id="rb-paste-toggle" class="rb-btn" type="button" aria-expanded="false" aria-controls="rb-paste-panel">Paste JSON</button>
-              <button id="rb-clear-book" class="rb-btn rb-btn-muted" type="button" hidden>Clear browser data</button>
-              <span id="rb-book-msg" class="rb-msg" role="status" aria-live="polite"></span>
+              <button id="rb-clear-book" class="rb-btn rb-btn-muted" type="button" hidden>Clear</button>
+              <span class="rb-sep" aria-hidden="true"></span>
+              <span id="rb-book-msg" class="rb-msg" role="status" aria-live="polite">Load rebalancer_brief.json or my_portfolio.json</span>
+              <span class="rb-privacy-pill">Browser localStorage only</span>
             </div>
+
             <div id="rb-paste-panel" class="rb-paste-panel" hidden>
-              <label for="rb-paste-area" class="rb-paste-label">Paste contents of <code>rebalancer_brief.json</code> or <code>my_portfolio.json</code>:</label>
-              <textarea id="rb-paste-area" rows="5" placeholder='Paste rebalancer_brief.json (recommended) or my_portfolio.json'></textarea>
+              <label for="rb-paste-area" class="rb-paste-label">Paste contents of <code>rebalancer_brief.json</code> (full live brief) or <code>my_portfolio.json</code> (simulator):</label>
+              <textarea id="rb-paste-area" rows="5" placeholder="Paste rebalancer_brief.json or my_portfolio.json"></textarea>
               <div class="rb-controls">
                 <button id="rb-paste-apply" class="rb-btn rb-btn-primary" type="button">Apply locally</button>
               </div>
             </div>
 
-            <div id="rb-book-output" hidden>
-              <div id="rb-action-banner" class="rb-action-banner" hidden></div>
+            <div id="rb-empty-state" class="rb-empty">
+              <div class="rb-empty-head">
+                <h2>Load your private portfolio or live brief</h2>
+                <p>Drop <code>rebalancer_brief.json</code> from your private <code>financial-intelligence</code> repo for exact 20/20 orders &amp; 23% FIFO tax, or <code>my_portfolio.json</code> to simulate scenarios with auto-priced extra tickers.</p>
+              </div>
+              <div id="rb-empty-regime" class="rb-kpi-grid" role="status"></div>
+              <p class="rb-empty-note"><strong>Buy-Back Trigger (GitHub Actions Mon–Fri 23:30 CET):</strong> Fires once when <strong>QQQ &ge; 200d MA for 5 straight sessions</strong> AND normalized 30d EWMA book vol cools to <strong>&le; 36%</strong>.</p>
+            </div>
+
+            <div id="rb-book-output" class="rb-workspace" hidden>
+              <div id="rb-hero" class="rb-hero">
+                <div id="rb-action-banner" class="rb-hero-main"></div>
+                <div id="rb-book-kpis" class="rb-hero-metrics"></div>
+              </div>
 
               <div id="rb-sim-bar" class="rb-sim-bar" hidden>
                 <span class="rb-sim-label">Simulate target equity mix:</span>
                 <div id="rb-sim-buttons" class="rb-sim-buttons" role="group" aria-label="Target equity preset"></div>
               </div>
 
-              <div id="rb-book-kpis" class="rb-kpi-grid"></div>
-
               <div id="rb-viz-grid" class="rb-viz-grid" hidden>
                 <div id="rb-mix-card" class="rb-viz-card"></div>
                 <div id="rb-meters-card" class="rb-viz-card"></div>
               </div>
-              <div id="rb-weights-card" class="rb-viz-card rb-weights-card" hidden></div>
 
-              <div id="rb-orders-section" hidden>
-                <h3 class="rb-subhead" id="rb-orders-title">Suggested Orders (Sells First)</h3>
-                <div class="rb-table-wrap" tabindex="0" role="region" aria-labelledby="rb-orders-title">
-                  <table class="rb-table rb-orders-table">
-                    <caption class="sr-only">Suggested buy and sell orders</caption>
+              <div class="rb-subbar">
+                <div class="rb-subtabs" role="tablist" aria-label="Portfolio detail view">
+                  <button type="button" id="rb-sub-orders" role="tab" aria-selected="true" aria-controls="rb-view-orders">Orders</button>
+                  <button type="button" id="rb-sub-holdings" role="tab" aria-selected="false" aria-controls="rb-view-holdings">Holdings &amp; Caps</button>
+                  <button type="button" id="rb-sub-weights" role="tab" aria-selected="false" aria-controls="rb-view-weights">Weight Chart</button>
+                </div>
+                <div id="rb-t3-inline" class="rb-t3-inline" hidden></div>
+              </div>
+
+              <div id="rb-view-orders" role="tabpanel" aria-labelledby="rb-sub-orders">
+                <div id="rb-orders-empty" class="rb-hold-box" hidden>No trades needed — healthy <strong>HOLD</strong>. Switch to <strong>Holdings &amp; Caps</strong> to inspect weights and cap headroom.</div>
+                <div id="rb-orders-section" hidden>
+                  <div class="rb-table-wrap" tabindex="0" role="region" aria-label="Suggested buy and sell orders">
+                    <table class="rb-table rb-orders-table">
+                      <caption class="sr-only">Suggested buy and sell orders</caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" class="rb-chk-col">Done</th>
+                          <th scope="col">Side</th>
+                          <th scope="col">Ticker</th>
+                          <th scope="col" class="num">USD</th>
+                          <th scope="col" class="num">Trade Sh</th>
+                          <th scope="col" class="num">You Keep</th>
+                          <th scope="col" class="num">Weight</th>
+                          <th scope="col" class="num">eToro Fee</th>
+                          <th scope="col">Est. 23% Tax (+/-)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="rb-orders-body"></tbody>
+                    </table>
+                  </div>
+                  <div class="rb-orders-foot">
+                    <span id="rb-orders-totals" class="rb-note"></span>
+                    <button type="button" id="rb-reset-ticks" class="rb-link-btn" hidden>Reset ticks</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="rb-view-holdings" role="tabpanel" aria-labelledby="rb-sub-holdings" hidden>
+                <div class="rb-table-wrap" tabindex="0" role="region" aria-label="Portfolio holdings and post-trade kept shares">
+                  <table class="rb-table rb-holdings-table">
+                    <caption class="sr-only">Portfolio holdings and post-trade kept shares</caption>
                     <thead>
                       <tr>
-                        <th scope="col">Side</th>
                         <th scope="col">Ticker</th>
-                        <th scope="col" class="num">USD</th>
-                        <th scope="col" class="num">Trade Sh</th>
-                        <th scope="col" class="num">You Keep</th>
+                        <th scope="col">Sleeve</th>
+                        <th scope="col">Action</th>
+                        <th scope="col" class="num">Shares</th>
+                        <th scope="col" class="num">Price ($)</th>
+                        <th scope="col" class="num">Value ($)</th>
                         <th scope="col" class="num">Weight</th>
-                        <th scope="col" class="num">eToro Fee</th>
-                        <th scope="col">Est. 23% Tax (+/-)</th>
+                        <th scope="col" class="num">Cap Room</th>
+                        <th scope="col">growth-v4</th>
+                        <th scope="col">Status</th>
                       </tr>
                     </thead>
-                    <tbody id="rb-orders-body"></tbody>
+                    <tbody id="rb-holdings-body"></tbody>
                   </table>
                 </div>
-                <p id="rb-orders-totals" class="rb-note"></p>
+                <p id="rb-missing-note" class="rb-note" hidden></p>
               </div>
 
-              <div id="rb-reserve-box" class="rb-reserve-box" hidden></div>
-              <div id="rb-t3-box" class="rb-t3-box" hidden></div>
+              <div id="rb-view-weights" role="tabpanel" aria-labelledby="rb-sub-weights" hidden>
+                <div id="rb-weights-card" class="rb-viz-card rb-weights-card"></div>
+              </div>
+            </div>
+          </section>
 
-              <h3 class="rb-subhead" id="rb-holdings-cap">Holdings &amp; What You Keep</h3>
-              <div class="rb-table-wrap" tabindex="0" role="region" aria-labelledby="rb-holdings-cap">
-                <table class="rb-table rb-holdings-table">
-                  <caption class="sr-only">Portfolio holdings and post-trade kept shares</caption>
+          <!-- TAB 2: PLAYBOOK & BACKTEST -->
+          <div id="rb-panel-playbook" role="tabpanel" aria-labelledby="rb-tab-playbook" hidden>
+            <section class="surface rb-section" aria-labelledby="rb-rules-title">
+              <div class="rb-section-head">
+                <h2 id="rb-rules-title">Preset B + <code>IB01.L</code> Rules (<code>LIVE_PRESET_B</code>)</h2>
+                <span class="rb-param-pill">25%&rarr;20% Core · 8%&rarr;6% Satellite · 36% Vol · 5d QQQ 200d · 100% IB01.L</span>
+              </div>
+              <div class="rb-rules-grid">
+                <article class="rb-rule-card">
+                  <h3>T1 · Cash-Flow Routing</h3>
+                  <p>Deploys idle cash (&ge; 2.5% NAV with another event/deposit; &ge; 4% standalone) into up to the top 5 underweight, trend-intact holdings ranked by <strong>55% risk-adj 6m momentum + 45% <code>growth-v4</code> bonus</strong>, never exceeding trim-edge caps.</p>
+                </article>
+                <article class="rb-rule-card">
+                  <h3>T2 · Hard Caps (60d Cooldown)</h3>
+                  <p><strong>Core cap:</strong> &gt; 25% &rarr; trim to 20%. <strong>High-Vol Satellite (252d vol &gt; 75%):</strong> &gt; 8% &rarr; trim to 6%. <strong>Tight-Twin Cluster (corr &ge; 0.70):</strong> &gt; 48% when &ge; 2 clusters exist.</p>
+                </article>
+                <article class="rb-rule-card">
+                  <h3>T5 · Vol &amp; QQQ 200d MA Brake</h3>
+                  <p>Normalized 30d EWMA equity vol (36% bull ceiling / 26% target) + <strong>QQQ 200d MA (5d confirmation)</strong>. Bear Brake sizes equity to <code>clamp(14% / vol, 15%, 30%)</code> with tax-first sell ordering and 15% hysteresis. <code>use_breadth_gate=False</code> avoids mid-bull false alarms.</p>
+                </article>
+                <article class="rb-rule-card">
+                  <h3>Defensive Reserve (IB01.L) &amp; Friction</h3>
+                  <p>Park Bear-Brake reserve <strong>100% in <code>IB01.L</code></strong> (iShares $ Treasury Bond 0–1yr UCITS ETF, accumulating, $0 eToro ETF fee, zero gold volatility; US twin <code>SGOV</code>). Modeled with eToro <strong>$1/stock + 10 bps</strong> spread and <strong>Ukraine 23% FIFO tax</strong> (30d wash-sale both sides, indefinite loss carryforward).</p>
+                </article>
+              </div>
+              <div class="rb-callout rb-callout-tight">
+                <strong>Automated Buy-Back Trigger (GitHub Actions Mon–Fri 23:30 CET):</strong>
+                Fires once when <strong>QQQ &ge; 200d MA for 5 straight sessions</strong> AND normalized 30d EWMA book vol cools to <strong>&le; 36%</strong>. Auto-rearms on a new 5-day QQQ bear cycle.
+              </div>
+            </section>
+
+            <section class="surface rb-section" aria-labelledby="rb-bench-title">
+              <h2 id="rb-bench-title">Verified 5-Year Model Research Summary (<code>$100k</code>, After Tax &amp; eToro Fees)</h2>
+              <p class="rb-lead">2021-09 &rarr; 2026-12 USD backtests across the 20-stock research cohort, 20-stock unrelated control cohort, and 5 start dates (see <code>rebalancer_lab.ipynb</code> &amp; <code>hrl_research.ipynb</code>). Default-sorted by <strong>5y End ($)</strong> then <strong>CAGR</strong>; click any heading to re-sort.</p>
+              <div class="rb-table-wrap" tabindex="0" role="region" aria-labelledby="rb-bench-cap">
+                <table id="rb-bench-table" class="rb-table rb-bench-table">
+                  <caption id="rb-bench-cap" class="sr-only">5-year model strategy comparison after tax and eToro fees</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Ticker</th>
-                      <th scope="col">Sleeve</th>
-                      <th scope="col">Action</th>
-                      <th scope="col" class="num">Shares</th>
-                      <th scope="col" class="num">Price ($)</th>
-                      <th scope="col" class="num">Value ($)</th>
-                      <th scope="col" class="num">Weight</th>
-                      <th scope="col" class="num">Cap Room</th>
-                      <th scope="col">growth-v4</th>
-                      <th scope="col">Status</th>
+                      <th scope="col" data-sort-key="name" data-sort-type="text"><button type="button" class="rb-sort-btn">Model Strategy</button></th>
+                      <th scope="col" class="num" data-sort-key="end" data-sort-type="num" data-default-dir="desc" aria-sort="descending"><button type="button" class="rb-sort-btn">5y End ($)</button></th>
+                      <th scope="col" class="num" data-sort-key="cagr" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">CAGR</button></th>
+                      <th scope="col" class="num" data-sort-key="mdd" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Max DD</button></th>
+                      <th scope="col" class="num" data-sort-key="sharpe" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Sharpe</button></th>
+                      <th scope="col" class="num" data-sort-key="calmar" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Calmar</button></th>
+                      <th scope="col" class="num" data-sort-key="fees" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">eToro Fees</button></th>
+                      <th scope="col" class="num" data-sort-key="tax" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">23% Tax</button></th>
+                      <th scope="col">Takeaway</th>
                     </tr>
                   </thead>
-                  <tbody id="rb-holdings-body"></tbody>
+                  <tbody>
+                    <tr data-end="802267" data-cagr="48.8" data-mdd="-33.6" data-sharpe="1.46" data-calmar="1.45" data-fees="7021" data-tax="227540">
+                      <th scope="row">Preset B + 50/50 SGOV/GLD</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:100%">$802,267</span></td><td class="num" data-label="CAGR">48.8%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd" style="--pct:65%">-33.6%</span></td><td class="num" data-label="Sharpe">1.46</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$7,021</td><td class="num" data-label="23% Tax">$227,540</td>
+                      <td data-label="Takeaway">Highest upside (aided by 2024–26 gold rally)</td>
+                    </tr>
+                    <tr class="rb-row-highlight" data-end="649965" data-cagr="42.9" data-mdd="-29.7" data-sharpe="1.38" data-calmar="1.45" data-fees="6727" data-tax="173356">
+                      <th scope="row">Preset B + IB01.L / SGOV (T-Bills) <span class="rb-tag rb-tag-g4">LIVE</span></th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:81%"><strong>$649,965</strong></span></td><td class="num" data-label="CAGR"><strong>42.9%</strong></td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd-ok" style="--pct:57%"><strong>-29.7%</strong></span></td><td class="num" data-label="Sharpe">1.38</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$6,727</td><td class="num" data-label="23% Tax">$173,356</td>
+                      <td data-label="Takeaway">Live default — clears &le; 30% MDD, zero gold dependency</td>
+                    </tr>
+                    <tr data-end="644857" data-cagr="42.7" data-mdd="-33.1" data-sharpe="1.35" data-calmar="1.29" data-fees="6066" data-tax="191578">
+                      <th scope="row">Multi-Scale HMM Ensemble</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:80%">$644,857</span></td><td class="num" data-label="CAGR">42.7%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd" style="--pct:64%">-33.1%</span></td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.29</td><td class="num" data-label="eToro Fees">$6,066</td><td class="num" data-label="23% Tax">$191,578</td>
+                      <td data-label="Takeaway">Strong 5-start mean ($697k), higher turnover</td>
+                    </tr>
+                    <tr data-end="643888" data-cagr="42.7" data-mdd="-32.1" data-sharpe="1.35" data-calmar="1.33" data-fees="4167" data-tax="172146">
+                      <th scope="row">Preset B (USD Cash 0%)</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:80%">$643,888</span></td><td class="num" data-label="CAGR">42.7%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd" style="--pct:62%">-32.1%</span></td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.33</td><td class="num" data-label="eToro Fees">$4,167</td><td class="num" data-label="23% Tax">$172,146</td>
+                      <td data-label="Takeaway">Baseline deterministic winner</td>
+                    </tr>
+                    <tr data-end="576393" data-cagr="39.7" data-mdd="-26.4" data-sharpe="1.34" data-calmar="1.51" data-fees="6420" data-tax="152927">
+                      <th scope="row">Preset B+ (Breadth50 + 50/50 SGOV/GLD)</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:72%">$576,393</span></td><td class="num" data-label="CAGR">39.7%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd-ok" style="--pct:51%">-26.4%</span></td><td class="num" data-label="Sharpe">1.34</td><td class="num" data-label="Calmar">1.51</td><td class="num" data-label="eToro Fees">$6,420</td><td class="num" data-label="23% Tax">$152,927</td>
+                      <td data-label="Takeaway">Research variant: Breadth50 + gold blend</td>
+                    </tr>
+                    <tr data-end="531473" data-cagr="37.5" data-mdd="-23.9" data-sharpe="1.32" data-calmar="1.57" data-fees="3518" data-tax="135116">
+                      <th scope="row">Preset B+ (Breadth50 + Cash)</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:66%">$531,473</span></td><td class="num" data-label="CAGR">37.5%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd-ok" style="--pct:46%"><strong>-23.9%</strong></span></td><td class="num" data-label="Sharpe">1.32</td><td class="num" data-label="Calmar"><strong>1.57</strong></td><td class="num" data-label="eToro Fees">$3,518</td><td class="num" data-label="23% Tax">$135,116</td>
+                      <td data-label="Takeaway">Research variant: best crash control (5/5 start-date Calmar)</td>
+                    </tr>
+                    <tr data-end="522831" data-cagr="37.1" data-mdd="-42.0" data-sharpe="1.15" data-calmar="0.88" data-fees="3967" data-tax="146554">
+                      <th scope="row">21y Pre-Trained 3-Agent HRL (MLP)</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:65%">$522,831</span></td><td class="num" data-label="CAGR">37.1%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd" style="--pct:81%">-42.0%</span></td><td class="num" data-label="Sharpe">1.15</td><td class="num" data-label="Calmar">0.88</td><td class="num" data-label="eToro Fees">$3,967</td><td class="num" data-label="23% Tax">$146,554</td>
+                      <td data-label="Takeaway">Rediscovered QQQ 200d + DownVol; softer brake</td>
+                    </tr>
+                    <tr data-end="322599" data-cagr="25.1" data-mdd="-52.0" data-sharpe="0.78" data-calmar="0.48" data-fees="113" data-tax="0">
+                      <th scope="row">Buy &amp; Hold (20 stocks)</th>
+                      <td class="num rb-bar-cell" data-label="5y End ($)"><span class="rb-cell-bar rb-bar-end" style="--pct:40%">$322,599</span></td><td class="num" data-label="CAGR">25.1%</td><td class="num rb-bar-cell" data-label="Max DD"><span class="rb-cell-bar rb-bar-dd" style="--pct:100%">-52.0%</span></td><td class="num" data-label="Sharpe">0.78</td><td class="num" data-label="Calmar">0.48</td><td class="num" data-label="eToro Fees">$113</td><td class="num" data-label="23% Tax">$0*</td>
+                      <td data-label="Takeaway">Unprotected drawdown (*$51k unrealized tax)</td>
+                    </tr>
+                  </tbody>
                 </table>
               </div>
-              <p id="rb-missing-note" class="rb-note" hidden></p>
-            </div>
-          </section>
+            </section>
 
-          <section class="surface rb-section" aria-labelledby="rb-rules-title">
-            <h2 id="rb-rules-title">3. Preset B + IB01.L Rules &amp; Parameters (<code>LIVE_PRESET_B</code>)</h2>
-            <div class="rb-rules-grid">
-              <article class="rb-rule-card">
-                <h3>T1 · Cash-Flow Routing</h3>
-                <p>Deploys idle cash (&ge; 2.5% NAV with another event/deposit; &ge; 4% standalone) into up to the top 5 underweight, trend-intact holdings ranked by <strong>55% risk-adj 6m momentum + 45% <code>growth-v4</code> bonus</strong>, never exceeding trim-edge caps.</p>
-              </article>
-              <article class="rb-rule-card">
-                <h3>T2 · Hard Caps (60d Cooldown)</h3>
-                <p><strong>Core cap:</strong> &gt; 25% &rarr; trim to 20%. <strong>High-Vol Satellite (252d vol &gt; 75%):</strong> &gt; 8% &rarr; trim to 6%. <strong>Tight-Twin Cluster (corr &ge; 0.70):</strong> &gt; 48% when &ge; 2 clusters exist.</p>
-              </article>
-              <article class="rb-rule-card">
-                <h3>T5 · Vol &amp; QQQ 200d MA Brake</h3>
-                <p>Normalized 30d EWMA equity vol (36% bull ceiling / 26% target) + <strong>QQQ 200d MA (5d confirmation)</strong>. Bear Brake sizes equity to <code>clamp(14% / vol, 15%, 30%)</code> with tax-first sell ordering and 15% hysteresis. <code>use_breadth_gate=False</code> avoids mid-bull false alarms.</p>
-              </article>
-              <article class="rb-rule-card">
-                <h3>Defensive Reserve (IB01.L) &amp; Friction</h3>
-                <p>Park Bear-Brake reserve <strong>100% in <code>IB01.L</code></strong> (iShares $ Treasury Bond 0–1yr UCITS ETF, accumulating, $0 eToro ETF fee, zero gold volatility; US twin <code>SGOV</code>). Model includes eToro <strong>$1/stock + 10 bps</strong> spread and <strong>Ukraine 23% FIFO tax</strong> (30d wash-sale both sides, indefinite loss carryforward).</p>
-              </article>
-            </div>
-          </section>
-
-          <section class="surface rb-section" aria-labelledby="rb-bench-title">
-            <h2 id="rb-bench-title">4. Verified 5-Year Model Research Summary (<code>$100k</code>, After Tax &amp; eToro Fees)</h2>
-            <p class="rb-lead">2021-09 &rarr; 2026-12 USD backtests across the 20-stock research cohort, 20-stock unrelated control cohort, and 5 start dates (see <code>rebalancer_lab.ipynb</code> &amp; <code>hrl_research.ipynb</code>). Default-sorted by <strong>5y End ($)</strong> then <strong>CAGR</strong>; click any column heading to re-sort.</p>
-            <div class="rb-table-wrap" tabindex="0" role="region" aria-labelledby="rb-bench-cap">
-              <table id="rb-bench-table" class="rb-table rb-bench-table">
-                <caption id="rb-bench-cap" class="sr-only">5-year model strategy comparison after tax and eToro fees</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" data-sort-key="name" data-sort-type="text"><button type="button" class="rb-sort-btn">Model Strategy</button></th>
-                    <th scope="col" class="num" data-sort-key="end" data-sort-type="num" data-default-dir="desc" aria-sort="descending"><button type="button" class="rb-sort-btn">5y End ($)</button></th>
-                    <th scope="col" class="num" data-sort-key="cagr" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">CAGR</button></th>
-                    <th scope="col" class="num" data-sort-key="mdd" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Max DD</button></th>
-                    <th scope="col" class="num" data-sort-key="sharpe" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Sharpe</button></th>
-                    <th scope="col" class="num" data-sort-key="calmar" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Calmar</button></th>
-                    <th scope="col" class="num" data-sort-key="fees" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">eToro Fees</button></th>
-                    <th scope="col" class="num" data-sort-key="tax" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">23% Tax</button></th>
-                    <th scope="col">Takeaway</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr data-end="802267" data-cagr="48.8" data-mdd="-33.6" data-sharpe="1.46" data-calmar="1.45" data-fees="7021" data-tax="227540">
-                    <th scope="row">Preset B + 50/50 SGOV/GLD</th>
-                    <td class="num" data-label="5y End ($)">$802,267</td><td class="num" data-label="CAGR">48.8%</td><td class="num" data-label="Max DD">-33.6%</td><td class="num" data-label="Sharpe">1.46</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$7,021</td><td class="num" data-label="23% Tax">$227,540</td>
-                    <td data-label="Takeaway">Highest upside (aided by 2024–26 gold rally)</td>
-                  </tr>
-                  <tr class="rb-row-highlight" data-end="649965" data-cagr="42.9" data-mdd="-29.7" data-sharpe="1.38" data-calmar="1.45" data-fees="6727" data-tax="173356">
-                    <th scope="row">Preset B + IB01.L / SGOV (T-Bills)</th>
-                    <td class="num" data-label="5y End ($)"><strong>$649,965</strong></td><td class="num" data-label="CAGR"><strong>42.9%</strong></td><td class="num" data-label="Max DD"><strong>-29.7%</strong></td><td class="num" data-label="Sharpe">1.38</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$6,727</td><td class="num" data-label="23% Tax">$173,356</td>
-                    <td data-label="Takeaway">Live default — clears &le; 30% MDD, zero gold dependency</td>
-                  </tr>
-                  <tr data-end="644857" data-cagr="42.7" data-mdd="-33.1" data-sharpe="1.35" data-calmar="1.29" data-fees="6066" data-tax="191578">
-                    <th scope="row">Multi-Scale HMM Ensemble</th>
-                    <td class="num" data-label="5y End ($)">$644,857</td><td class="num" data-label="CAGR">42.7%</td><td class="num" data-label="Max DD">-33.1%</td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.29</td><td class="num" data-label="eToro Fees">$6,066</td><td class="num" data-label="23% Tax">$191,578</td>
-                    <td data-label="Takeaway">Strong 5-start mean ($697k), higher turnover</td>
-                  </tr>
-                  <tr data-end="643888" data-cagr="42.7" data-mdd="-32.1" data-sharpe="1.35" data-calmar="1.33" data-fees="4167" data-tax="172146">
-                    <th scope="row">Preset B (USD Cash 0%)</th>
-                    <td class="num" data-label="5y End ($)">$643,888</td><td class="num" data-label="CAGR">42.7%</td><td class="num" data-label="Max DD">-32.1%</td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.33</td><td class="num" data-label="eToro Fees">$4,167</td><td class="num" data-label="23% Tax">$172,146</td>
-                    <td data-label="Takeaway">Baseline deterministic winner</td>
-                  </tr>
-                  <tr data-end="576393" data-cagr="39.7" data-mdd="-26.4" data-sharpe="1.34" data-calmar="1.51" data-fees="6420" data-tax="152927">
-                    <th scope="row">Preset B+ (Breadth50 + 50/50 SGOV/GLD)</th>
-                    <td class="num" data-label="5y End ($)">$576,393</td><td class="num" data-label="CAGR">39.7%</td><td class="num" data-label="Max DD">-26.4%</td><td class="num" data-label="Sharpe">1.34</td><td class="num" data-label="Calmar">1.51</td><td class="num" data-label="eToro Fees">$6,420</td><td class="num" data-label="23% Tax">$152,927</td>
-                    <td data-label="Takeaway">Research variant: Breadth50 + gold blend</td>
-                  </tr>
-                  <tr data-end="531473" data-cagr="37.5" data-mdd="-23.9" data-sharpe="1.32" data-calmar="1.57" data-fees="3518" data-tax="135116">
-                    <th scope="row">Preset B+ (Breadth50 + Cash)</th>
-                    <td class="num" data-label="5y End ($)">$531,473</td><td class="num" data-label="CAGR">37.5%</td><td class="num" data-label="Max DD"><strong>-23.9%</strong></td><td class="num" data-label="Sharpe">1.32</td><td class="num" data-label="Calmar"><strong>1.57</strong></td><td class="num" data-label="eToro Fees">$3,518</td><td class="num" data-label="23% Tax">$135,116</td>
-                    <td data-label="Takeaway">Research variant: best crash control (5/5 start-date Calmar)</td>
-                  </tr>
-                  <tr data-end="522831" data-cagr="37.1" data-mdd="-42.0" data-sharpe="1.15" data-calmar="0.88" data-fees="3967" data-tax="146554">
-                    <th scope="row">21y Pre-Trained 3-Agent HRL (MLP)</th>
-                    <td class="num" data-label="5y End ($)">$522,831</td><td class="num" data-label="CAGR">37.1%</td><td class="num" data-label="Max DD">-42.0%</td><td class="num" data-label="Sharpe">1.15</td><td class="num" data-label="Calmar">0.88</td><td class="num" data-label="eToro Fees">$3,967</td><td class="num" data-label="23% Tax">$146,554</td>
-                    <td data-label="Takeaway">Rediscovered QQQ 200d + DownVol; softer brake</td>
-                  </tr>
-                  <tr data-end="322599" data-cagr="25.1" data-mdd="-52.0" data-sharpe="0.78" data-calmar="0.48" data-fees="113" data-tax="0">
-                    <th scope="row">Buy &amp; Hold (20 stocks)</th>
-                    <td class="num" data-label="5y End ($)">$322,599</td><td class="num" data-label="CAGR">25.1%</td><td class="num" data-label="Max DD">-52.0%</td><td class="num" data-label="Sharpe">0.78</td><td class="num" data-label="Calmar">0.48</td><td class="num" data-label="eToro Fees">$113</td><td class="num" data-label="23% Tax">$0*</td>
-                    <td data-label="Takeaway">Unprotected drawdown (*$51k unrealized tax)</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
+            <section class="surface rb-section" aria-labelledby="rb-feed-title">
+              <div class="rb-section-head">
+                <h2 id="rb-feed-title">Temper Lab Snapshot &amp; Extra-Ticker Price Feed</h2>
+                <span class="badge" id="rb-g4-badge">growth-v4: —</span>
+              </div>
+              <div id="rb-regime-cards" class="rb-kpi-grid" role="status"></div>
+              <div id="rb-extra-feed" class="rb-extra-feed" hidden></div>
+            </section>
+          </div>
         </div>
 
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com" data-umami-event="contact-email">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" data-umami-event="contact-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
@@ -258,6 +296,6 @@
 
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./rebalancer.js?v=91688df3d301"></script>
+    <script src="./rebalancer.js?v=798b7400af62"></script>
   </body>
 </html>
