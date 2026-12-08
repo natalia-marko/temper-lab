@@ -345,8 +345,6 @@
     const cRes = Math.max(0, 100 - cEq);
     const pEq = Math.max(0, Math.min(100, postEqPct));
     const pRes = Math.max(0, 100 - pEq);
-    const pTbill = pRes * 0.5;
-    const pGold = pRes * 0.5;
 
     function makeRow(title, rightText, segs) {
       const row = el('div', { class: 'rb-mix-row' });
@@ -378,17 +376,16 @@
       ]
     );
     const r2 = makeRow(
-      'After Trades (50/50 Reserve)',
-      pEq.toFixed(0) + '% Stocks · ' + pTbill.toFixed(0) + '% SGOV · ' + pGold.toFixed(0) + '% GLD',
+      'After Trades (100% IB01.L Reserve)',
+      pEq.toFixed(0) + '% Stocks · ' + pRes.toFixed(0) + '% IB01.L',
       [
         { pct: pEq, cls: 'rb-seg-eq', label: pEq.toFixed(0) + '% Kept', title: 'Kept Stocks: ' + fmtUsd(navUsd * pEq / 100) },
-        { pct: pTbill, cls: 'rb-seg-tbill', label: pTbill.toFixed(0) + '% SGOV', title: 'T-Bills (SGOV/IB01): ' + fmtUsd(navUsd * pTbill / 100) },
-        { pct: pGold, cls: 'rb-seg-gold', label: pGold.toFixed(0) + '% GLD', title: 'Gold (GLD/IGLN): ' + fmtUsd(navUsd * pGold / 100) },
+        { pct: pRes, cls: 'rb-seg-tbill', label: pRes.toFixed(0) + '% IB01.L', title: 'UCITS USD T-Bills (IB01.L): ' + fmtUsd(navUsd * pRes / 100) },
       ]
     );
 
     const legend = el('div', { class: 'rb-legend' });
-    for (const [cls, txt] of [['rb-seg-eq', 'Kept Stocks'], ['rb-seg-tbill', 'SGOV / IB01 T-Bills'], ['rb-seg-gold', 'GLD / IGLN Gold']]) {
+    for (const [cls, txt] of [['rb-seg-eq', 'Kept Stocks'], ['rb-seg-tbill', 'IB01.L UCITS T-Bills (USD, Acc)']]) {
       const it = el('span', { class: 'rb-legend-item' });
       it.appendChild(el('span', { class: 'rb-swatch ' + cls }));
       it.appendChild(document.createTextNode(txt));
@@ -403,7 +400,7 @@
     if (!card) return;
     const headTitle = el('div', { class: 'rb-viz-title' });
     headTitle.appendChild(el('span', null, 'Buy-Back & Risk Trigger Meters'));
-    headTitle.appendChild(el('span', { class: 'rb-viz-sub' }, opts.subtitle || 'Live Preset B+ gates'));
+    headTitle.appendChild(el('span', { class: 'rb-viz-sub' }, opts.subtitle || 'Live Preset B gates'));
 
     function makeMeter(label, valueText, fillPct, tone, ticks, leftFoot, rightFoot) {
       const m = el('div', { class: 'rb-meter' });
@@ -439,11 +436,11 @@
     if (Number.isFinite(opts.breadth50Pct)) {
       const bTone = opts.breadth50Pct <= 20 ? 'is-bear' : (opts.breadth50Pct >= 60 ? 'is-good' : 'is-warn');
       meters.push(makeMeter(
-        'Book Breadth50 (> 50d MA)',
+        'Book Breadth50 (> 50d MA · context)',
         opts.breadth50Pct.toFixed(0) + '%',
         opts.breadth50Pct, bTone,
-        [{ pos: 20, title: 'Bear Gate <= 20%' }, { pos: 60, title: 'V-Bottom Thrust >= 60%' }],
-        'Bear <= 20%', 'Thrust >= 60%'
+        [{ pos: 20, title: 'Weak breadth <= 20%' }, { pos: 60, title: 'Broad strength >= 60%' }],
+        '0% (Context only)', '100%'
       ));
     }
     if (Number.isFinite(opts.bookVolPct)) {
@@ -521,7 +518,7 @@
       banner.className = 'rb-action-banner' + (isTrade ? ' is-trade' : '');
       const head = el('div', { class: 'rb-action-head' });
       head.appendChild(el('span', { class: 'rb-status-pill' + (isTrade ? ' is-trade' : '') }, brief.status));
-      head.appendChild(el('strong', null, brief.market_mood + ' · Live Preset B+ Brief (' + brief.as_of + ')'));
+      head.appendChild(el('strong', null, brief.market_mood + ' · Live Preset B + IB01.L Brief (' + brief.as_of + ')'));
       head.appendChild(el('span', { class: 'rb-tag rb-tag-muted' }, 'Target: ' + Math.round(brief.new_equity_budget * 100) + '% Eq / ' + Math.round((1 - brief.new_equity_budget) * 100) + '% Reserve'));
 
       const linesWrap = el('div', { class: 'rb-action-lines' });
@@ -537,7 +534,7 @@
     kpiBox.replaceChildren(
       makeKpiCard('Total Book (20/20)', fmtUsd(brief.nav_usd), brief.equity_pct.toFixed(0) + '% Eq · ' + brief.cash_pct.toFixed(0) + '% Reserve'),
       makeKpiCard('Target Mix', Math.round(brief.new_equity_budget * 100) + '% Eq', Math.round((1 - brief.new_equity_budget) * 100) + '% Reserve (' + fmtUsd(brief.post_reserve_usd) + ')', eqTone),
-      makeKpiCard('Breadth50 (> 50d MA)', Number(brief.breadth_50_pct).toFixed(0) + '%', 'Gate <= 20% bear / >= 60% bull', brief.breadth_50_pct <= 20 ? 'is-bear' : (brief.breadth_50_pct >= 60 ? 'is-good' : '')),
+      makeKpiCard('Breadth50 (> 50d MA)', Number(brief.breadth_50_pct).toFixed(0) + '%', 'Context only (use_breadth_gate=False)', brief.breadth_50_pct <= 20 ? 'is-bear' : (brief.breadth_50_pct >= 60 ? 'is-good' : '')),
       makeKpiCard('Book Vol (30d EWMA)', Number(brief.equity_vol_pct).toFixed(1) + '%', 'Bull ceiling 36%', brief.equity_vol_pct > 36 ? 'is-bear' : 'is-good')
     );
 
@@ -676,16 +673,14 @@
     renderOrdersTable(sum.simTrades);
 
     const resAmt = sum.postReserve >= sum.nav * 0.10 ? sum.postReserve : sum.nav * 0.81;
-    const half = resAmt * 0.5;
     const extP = (extraPrices && extraPrices.prices) || {};
+    const ib01Px = extP['IB01.L'] && Number(extP['IB01.L'].price) > 0 ? Number(extP['IB01.L'].price) : null;
     const sgovPx = extP.SGOV && Number(extP.SGOV.price) > 0 ? Number(extP.SGOV.price) : null;
-    const gldPx = extP.GLD && Number(extP.GLD.price) > 0 ? Number(extP.GLD.price) : null;
-    const sgov50 = sgovPx ? ' (~' + Math.round(half / sgovPx) + ' sh)' : '';
-    const gld50 = gldPx ? ' (~' + Math.round(half / gldPx) + ' sh)' : '';
-    const sgov100 = sgovPx ? ' (~' + Math.round(resAmt / sgovPx) + ' sh)' : '';
-    renderReserveBox('Defensive Reserve Plan (' + fmtUsd(resAmt) + ' — Park Instead of 0% Cash):', [
-      'Balanced (50/50 T-Bills + Gold, -26.4% MDD / 1.51 Calmar): ' + fmtUsd(half) + ' SGOV/IB01' + sgov50 + ' + ' + fmtUsd(half) + ' GLD/IGLN' + gld50 + ' ($0 eToro ETF fee)',
-      'Ultra-Safe (100% T-Bills, -23.8% MDD / 1.57 Calmar): ' + fmtUsd(resAmt) + ' SGOV or UCITS IB01.L' + sgov100,
+    const ib01Sh = ib01Px ? ' (~' + Math.round(resAmt / ib01Px).toLocaleString('en-US') + ' sh @ $' + ib01Px.toFixed(2) + ')' : '';
+    const sgovSh = sgovPx ? ' (~' + Math.round(resAmt / sgovPx).toLocaleString('en-US') + ' sh @ $' + sgovPx.toFixed(2) + ')' : '';
+    renderReserveBox('Defensive Reserve Plan (' + fmtUsd(resAmt) + ' — 100% IB01.L UCITS T-Bills):', [
+      'Primary (100% UCITS T-Bills, -29.7% MDD / 1.45 Calmar): ' + fmtUsd(resAmt) + ' IB01.L' + ib01Sh + ' — USD 0–1yr Treasuries, accumulating, $0 eToro ETF fee, zero gold volatility',
+      'US Twin (if available): ' + fmtUsd(resAmt) + ' SGOV' + sgovSh + ' — 0–3m US T-Bills (distributing)',
     ]);
 
     const frag = document.createDocumentFragment();
