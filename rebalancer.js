@@ -771,8 +771,68 @@
     return parsed;
   }
 
+  function sortBenchTable(table, sortKey, dir) {
+    if (!table || !table.tBodies || !table.tBodies[0]) return;
+    const tbody = table.tBodies[0];
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const mult = dir === 'asc' ? 1 : -1;
+    const readVal = (row, key) => {
+      if (key === 'name') {
+        const th = row.querySelector('th');
+        return (th ? th.textContent : '').trim().toLowerCase();
+      }
+      const raw = row.getAttribute('data-' + key);
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : -Infinity;
+    };
+    rows.sort((a, b) => {
+      const av = readVal(a, sortKey);
+      const bv = readVal(b, sortKey);
+      if (av !== bv) {
+        if (typeof av === 'string') return av.localeCompare(bv) * mult;
+        return (av - bv) * mult;
+      }
+      // Tie-breaker: 5y End ($) desc, then CAGR desc
+      const endDiff = readVal(b, 'end') - readVal(a, 'end');
+      if (endDiff !== 0) return endDiff;
+      return readVal(b, 'cagr') - readVal(a, 'cagr');
+    });
+    rows.forEach(r => tbody.appendChild(r));
+    Array.from(table.querySelectorAll('thead th[data-sort-key]')).forEach(th => {
+      if (th.getAttribute('data-sort-key') === sortKey) {
+        th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+      } else {
+        th.removeAttribute('aria-sort');
+      }
+    });
+  }
+
+  function wireBenchTableSort() {
+    const table = document.getElementById('rb-bench-table');
+    if (!table) return;
+    let activeKey = 'end';
+    let activeDir = 'desc';
+    sortBenchTable(table, activeKey, activeDir);
+    Array.from(table.querySelectorAll('thead th[data-sort-key]')).forEach(th => {
+      const btn = th.querySelector('button');
+      if (!btn) return;
+      btn.addEventListener('click', () => {
+        const key = th.getAttribute('data-sort-key');
+        const defaultDir = th.getAttribute('data-default-dir') || 'asc';
+        if (key === activeKey) {
+          activeDir = activeDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          activeKey = key;
+          activeDir = defaultDir;
+        }
+        sortBenchTable(table, activeKey, activeDir);
+      });
+    });
+  }
+
   function start() {
     if (!isResearcherMode()) return;
+    wireBenchTableSort();
 
     let cachedDesk = null;
     let cachedExtra = null;

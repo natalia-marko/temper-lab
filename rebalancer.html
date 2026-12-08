@@ -9,7 +9,7 @@
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
-    <link rel="stylesheet" href="./rebalancer.css?v=230ad60db83b" />
+    <link rel="stylesheet" href="./rebalancer.css?v=261afe0c20f5" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body class="rebalancer-page">
@@ -188,63 +188,63 @@
 
           <section class="surface rb-section" aria-labelledby="rb-bench-title">
             <h2 id="rb-bench-title">4. Verified 5-Year Model Research Summary (<code>$100k</code>, After Tax &amp; eToro Fees)</h2>
-            <p class="rb-lead">2021-09 &rarr; 2026-12 USD backtests across the 20-stock research cohort, 20-stock unrelated control cohort, and 5 start dates (see <code>rebalancer_lab.ipynb</code> &amp; <code>hrl_research.ipynb</code>).</p>
+            <p class="rb-lead">2021-09 &rarr; 2026-12 USD backtests across the 20-stock research cohort, 20-stock unrelated control cohort, and 5 start dates (see <code>rebalancer_lab.ipynb</code> &amp; <code>hrl_research.ipynb</code>). Default-sorted by <strong>5y End ($)</strong> then <strong>CAGR</strong>; click any column heading to re-sort.</p>
             <div class="rb-table-wrap" tabindex="0" role="region" aria-labelledby="rb-bench-cap">
-              <table class="rb-table rb-bench-table">
+              <table id="rb-bench-table" class="rb-table rb-bench-table">
                 <caption id="rb-bench-cap" class="sr-only">5-year model strategy comparison after tax and eToro fees</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Model Strategy</th>
-                    <th scope="col" class="num">5y End ($)</th>
-                    <th scope="col" class="num">CAGR</th>
-                    <th scope="col" class="num">Max DD</th>
-                    <th scope="col" class="num">Sharpe</th>
-                    <th scope="col" class="num">Calmar</th>
-                    <th scope="col" class="num">eToro Fees</th>
-                    <th scope="col" class="num">23% Tax</th>
+                    <th scope="col" data-sort-key="name" data-sort-type="text"><button type="button" class="rb-sort-btn">Model Strategy</button></th>
+                    <th scope="col" class="num" data-sort-key="end" data-sort-type="num" data-default-dir="desc" aria-sort="descending"><button type="button" class="rb-sort-btn">5y End ($)</button></th>
+                    <th scope="col" class="num" data-sort-key="cagr" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">CAGR</button></th>
+                    <th scope="col" class="num" data-sort-key="mdd" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Max DD</button></th>
+                    <th scope="col" class="num" data-sort-key="sharpe" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Sharpe</button></th>
+                    <th scope="col" class="num" data-sort-key="calmar" data-sort-type="num" data-default-dir="desc"><button type="button" class="rb-sort-btn">Calmar</button></th>
+                    <th scope="col" class="num" data-sort-key="fees" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">eToro Fees</button></th>
+                    <th scope="col" class="num" data-sort-key="tax" data-sort-type="num" data-default-dir="asc"><button type="button" class="rb-sort-btn">23% Tax</button></th>
                     <th scope="col">Takeaway</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <th scope="row">Preset B (USD Cash 0%)</th>
-                    <td class="num">$643,888</td><td class="num">42.7%</td><td class="num">-32.1%</td><td class="num">1.35</td><td class="num">1.33</td><td class="num">$4,167</td><td class="num">$172,146</td>
-                    <td>Baseline deterministic winner</td>
-                  </tr>
-                  <tr class="rb-row-highlight">
-                    <th scope="row">Preset B+ (Breadth50 + Cash)</th>
-                    <td class="num">$531,473</td><td class="num">37.5%</td><td class="num"><strong>-23.9%</strong></td><td class="num">1.32</td><td class="num"><strong>1.57</strong></td><td class="num">$3,518</td><td class="num">$135,116</td>
-                    <td>Best crash control; 5/5 start-date Calmar</td>
-                  </tr>
-                  <tr class="rb-row-highlight">
-                    <th scope="row">Preset B+ (Breadth50 + 50/50 SGOV/GLD)</th>
-                    <td class="num"><strong>$576,393</strong></td><td class="num">39.7%</td><td class="num"><strong>-26.4%</strong></td><td class="num">1.34</td><td class="num">1.51</td><td class="num">$6,420</td><td class="num">$152,927</td>
-                    <td>Balanced live default (&lt; 30% MDD + reserve yield)</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Preset B + SGOV (T-Bills)</th>
-                    <td class="num">$649,965</td><td class="num">42.9%</td><td class="num">-29.7%</td><td class="num">1.38</td><td class="num">1.45</td><td class="num">$6,727</td><td class="num">$173,356</td>
-                    <td>Clears &le; 30% MDD with zero gold volatility</td>
-                  </tr>
-                  <tr>
+                  <tr data-end="802267" data-cagr="48.8" data-mdd="-33.6" data-sharpe="1.46" data-calmar="1.45" data-fees="7021" data-tax="227540">
                     <th scope="row">Preset B + 50/50 SGOV/GLD</th>
-                    <td class="num">$802,267</td><td class="num">48.8%</td><td class="num">-33.6%</td><td class="num">1.46</td><td class="num">1.45</td><td class="num">$7,021</td><td class="num">$227,540</td>
-                    <td>Highest upside (aided by 2024–26 gold rally)</td>
+                    <td class="num" data-label="5y End ($)">$802,267</td><td class="num" data-label="CAGR">48.8%</td><td class="num" data-label="Max DD">-33.6%</td><td class="num" data-label="Sharpe">1.46</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$7,021</td><td class="num" data-label="23% Tax">$227,540</td>
+                    <td data-label="Takeaway">Highest upside (aided by 2024–26 gold rally)</td>
                   </tr>
-                  <tr>
+                  <tr data-end="649965" data-cagr="42.9" data-mdd="-29.7" data-sharpe="1.38" data-calmar="1.45" data-fees="6727" data-tax="173356">
+                    <th scope="row">Preset B + SGOV (T-Bills)</th>
+                    <td class="num" data-label="5y End ($)">$649,965</td><td class="num" data-label="CAGR">42.9%</td><td class="num" data-label="Max DD">-29.7%</td><td class="num" data-label="Sharpe">1.38</td><td class="num" data-label="Calmar">1.45</td><td class="num" data-label="eToro Fees">$6,727</td><td class="num" data-label="23% Tax">$173,356</td>
+                    <td data-label="Takeaway">Clears &le; 30% MDD with zero gold volatility</td>
+                  </tr>
+                  <tr data-end="644857" data-cagr="42.7" data-mdd="-33.1" data-sharpe="1.35" data-calmar="1.29" data-fees="6066" data-tax="191578">
                     <th scope="row">Multi-Scale HMM Ensemble</th>
-                    <td class="num">$644,857</td><td class="num">42.7%</td><td class="num">-33.1%</td><td class="num">1.35</td><td class="num">1.29</td><td class="num">$6,066</td><td class="num">$191,578</td>
-                    <td>Strong 5-start mean ($697k), higher turnover</td>
+                    <td class="num" data-label="5y End ($)">$644,857</td><td class="num" data-label="CAGR">42.7%</td><td class="num" data-label="Max DD">-33.1%</td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.29</td><td class="num" data-label="eToro Fees">$6,066</td><td class="num" data-label="23% Tax">$191,578</td>
+                    <td data-label="Takeaway">Strong 5-start mean ($697k), higher turnover</td>
                   </tr>
-                  <tr>
+                  <tr data-end="643888" data-cagr="42.7" data-mdd="-32.1" data-sharpe="1.35" data-calmar="1.33" data-fees="4167" data-tax="172146">
+                    <th scope="row">Preset B (USD Cash 0%)</th>
+                    <td class="num" data-label="5y End ($)">$643,888</td><td class="num" data-label="CAGR">42.7%</td><td class="num" data-label="Max DD">-32.1%</td><td class="num" data-label="Sharpe">1.35</td><td class="num" data-label="Calmar">1.33</td><td class="num" data-label="eToro Fees">$4,167</td><td class="num" data-label="23% Tax">$172,146</td>
+                    <td data-label="Takeaway">Baseline deterministic winner</td>
+                  </tr>
+                  <tr class="rb-row-highlight" data-end="576393" data-cagr="39.7" data-mdd="-26.4" data-sharpe="1.34" data-calmar="1.51" data-fees="6420" data-tax="152927">
+                    <th scope="row">Preset B+ (Breadth50 + 50/50 SGOV/GLD)</th>
+                    <td class="num" data-label="5y End ($)"><strong>$576,393</strong></td><td class="num" data-label="CAGR">39.7%</td><td class="num" data-label="Max DD"><strong>-26.4%</strong></td><td class="num" data-label="Sharpe">1.34</td><td class="num" data-label="Calmar">1.51</td><td class="num" data-label="eToro Fees">$6,420</td><td class="num" data-label="23% Tax">$152,927</td>
+                    <td data-label="Takeaway">Balanced live default (&lt; 30% MDD + reserve yield)</td>
+                  </tr>
+                  <tr class="rb-row-highlight" data-end="531473" data-cagr="37.5" data-mdd="-23.9" data-sharpe="1.32" data-calmar="1.57" data-fees="3518" data-tax="135116">
+                    <th scope="row">Preset B+ (Breadth50 + Cash)</th>
+                    <td class="num" data-label="5y End ($)">$531,473</td><td class="num" data-label="CAGR">37.5%</td><td class="num" data-label="Max DD"><strong>-23.9%</strong></td><td class="num" data-label="Sharpe">1.32</td><td class="num" data-label="Calmar"><strong>1.57</strong></td><td class="num" data-label="eToro Fees">$3,518</td><td class="num" data-label="23% Tax">$135,116</td>
+                    <td data-label="Takeaway">Best crash control; 5/5 start-date Calmar</td>
+                  </tr>
+                  <tr data-end="522831" data-cagr="37.1" data-mdd="-42.0" data-sharpe="1.15" data-calmar="0.88" data-fees="3967" data-tax="146554">
                     <th scope="row">21y Pre-Trained 3-Agent HRL (MLP)</th>
-                    <td class="num">$522,831</td><td class="num">37.1%</td><td class="num">-42.0%</td><td class="num">1.15</td><td class="num">0.88</td><td class="num">$3,967</td><td class="num">$146,554</td>
-                    <td>Rediscovered QQQ 200d + DownVol; softer brake</td>
+                    <td class="num" data-label="5y End ($)">$522,831</td><td class="num" data-label="CAGR">37.1%</td><td class="num" data-label="Max DD">-42.0%</td><td class="num" data-label="Sharpe">1.15</td><td class="num" data-label="Calmar">0.88</td><td class="num" data-label="eToro Fees">$3,967</td><td class="num" data-label="23% Tax">$146,554</td>
+                    <td data-label="Takeaway">Rediscovered QQQ 200d + DownVol; softer brake</td>
                   </tr>
-                  <tr>
+                  <tr data-end="322599" data-cagr="25.1" data-mdd="-52.0" data-sharpe="0.78" data-calmar="0.48" data-fees="113" data-tax="0">
                     <th scope="row">Buy &amp; Hold (20 stocks)</th>
-                    <td class="num">$322,599</td><td class="num">25.1%</td><td class="num">-52.0%</td><td class="num">0.78</td><td class="num">0.48</td><td class="num">$113</td><td class="num">$0*</td>
-                    <td>Unprotected drawdown (*$51k unrealized tax)</td>
+                    <td class="num" data-label="5y End ($)">$322,599</td><td class="num" data-label="CAGR">25.1%</td><td class="num" data-label="Max DD">-52.0%</td><td class="num" data-label="Sharpe">0.78</td><td class="num" data-label="Calmar">0.48</td><td class="num" data-label="eToro Fees">$113</td><td class="num" data-label="23% Tax">$0*</td>
+                    <td data-label="Takeaway">Unprotected drawdown (*$51k unrealized tax)</td>
                   </tr>
                 </tbody>
               </table>
@@ -258,6 +258,6 @@
 
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./rebalancer.js?v=a25ae92d03a2"></script>
+    <script src="./rebalancer.js?v=0432f4a23a0d"></script>
   </body>
 </html>
