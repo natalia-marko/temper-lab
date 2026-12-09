@@ -28,14 +28,14 @@
 .rb-info-btn {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 999px;
   border: 1px solid #c3d2c6;
   background: #eef4ef;
   color: var(--green);
-  font: 700 italic 12px/1 Georgia, "Times New Roman", serif;
+  font: 700 italic 12.5px/1 Georgia, "Times New Roman", serif;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -520,7 +520,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.rb-viz-heading {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .rb-viz-sub {
@@ -642,11 +650,22 @@
 }
 
 .rb-meter-foot {
+  position: relative;
   display: flex;
   justify-content: space-between;
   font-size: 10.5px;
   color: var(--muted);
-  margin-top: 3px;
+  margin-top: 4px;
+  min-height: 15px;
+}
+
+.rb-meter-foot-mid {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: #1f3328;
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 .rb-meter-context {
@@ -710,8 +729,10 @@
 .rb-t3-inline[hidden] { display: none; }
 
 .rb-t3-chip {
-  display: inline-block;
-  padding: 1px 7px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: #fffbeb;
   border: 1px solid #f59e0b;
@@ -746,7 +767,8 @@
 .rb-sim-orders-note[hidden] { display: none; }
 
 .is-sim-table .rb-col-done,
-.is-sim-table .rb-col-tax {
+.is-sim-table .rb-col-tax,
+.rb-hide-sleeve .rb-col-sleeve {
   display: none;
 }
 
@@ -757,8 +779,8 @@
 }
 
 .rb-done-chk {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   accent-color: #1e6547;
   cursor: pointer;
   vertical-align: middle;
@@ -806,10 +828,21 @@
 .rb-wlabel {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
+}
+
+.rb-wlabel a {
+  color: var(--green);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.rb-wlabel a:hover,
+.rb-wlabel a:focus-visible {
+  text-decoration: underline;
 }
 
 .rb-g4-dot {
@@ -1159,12 +1192,38 @@
 }
 
 @media (max-width: 860px) {
+  .rb-heading {
+    padding-top: 12px;
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+
+  .rb-heading .snapshot-status {
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  .rb-tools .rb-sep { display: none; }
+
   .rebalancer-page .rb-surface,
   .rebalancer-page .rb-section {
     margin: 0 14px 16px;
   }
 
   .rb-privacy-pill { margin-left: 0; }
+}
+
+@media (pointer: coarse) {
+  .rb-info-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .rb-done-chk {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 @media (max-width: 760px) {

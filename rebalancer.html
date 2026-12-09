@@ -9,7 +9,7 @@
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
     <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
-    <link rel="stylesheet" href="./rebalancer.css?v=2c08283c0827" />
+    <link rel="stylesheet" href="./rebalancer.css?v=85301f239e8b" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body class="rebalancer-page">
@@ -63,28 +63,28 @@
                   <button type="button" id="rb-tab-playbook" role="tab" aria-selected="false" aria-controls="rb-panel-playbook">Playbook &amp; Backtest</button>
                 </div>
               </div>
-              <p>Preset B + <code>IB01.L</code> portfolio desk. Private files stay strictly in your browser.</p>
+              <p>Preset B + <code>IB01.L</code> portfolio desk.</p>
             </div>
             <div class="snapshot-status">
               <span id="rb-week-chip" class="week" role="status">Loading…</span>
-              <small id="rb-status-note">Public files hold zero balances.</small>
+              <small id="rb-status-note" hidden></small>
             </div>
           </section>
 
           <div id="rb-info-popover" class="rb-info-popover" popover="auto">
             <div class="rb-info-head">
-              <h2>Quick Refresher: How This Desk Works</h2>
+              <h2>Quick Refresher</h2>
               <button id="rb-info-close" class="rb-info-close" type="button" commandfor="rb-info-popover" command="hide-popover" aria-label="Close">✕</button>
             </div>
             <dl class="rb-info-list">
-              <dt>Which JSON file should I load?</dt>
-              <dd><strong><code>rebalancer_brief.json</code></strong> (attached to your event &amp; Sunday emails) is the main live report: exact tax-first orders, 23% FIFO tax estimates, and live buy-back gauges. <strong><code>my_portfolio.json</code></strong> opens a simple what-if simulator (proportional trims, no tax or volatility math).</dd>
-              <dt>What are the 2 Buy-Back / Safety Gates?</dt>
-              <dd>If <strong>QQQ</strong> closes below its 200-day average for 5 straight sessions, the Bear Brake trims stocks to 15%–30% and parks the rest in <code>IB01.L</code> (0–1yr USD Treasury ETF, $0 eToro fee). You scale back into stocks once <strong>both</strong> clear: QQQ &ge; 200-day average for 5 sessions <strong>and</strong> portfolio volatility cools to &le; 36%.</dd>
-              <dt>How do I read the Weight Chart &amp; flags?</dt>
-              <dd><strong>Grey bar</strong> = current weight, <strong>green bar</strong> = kept after trades, <strong>red dashed line</strong> = hard single-stock cap (25% core, 8% high-vol satellite), <strong>green dot</strong> = passes Temper Lab <code>growth-v4</code>. <strong>Weak Trend Watch (T3)</strong> is for manual review only — never auto-sold.</dd>
-              <dt>What do I do after trading on eToro?</dt>
-              <dd>Update <code>my_portfolio.json</code> in your private <code>financial-intelligence</code> repo and push to GitHub so the next automated check uses your new share counts.</dd>
+              <dt>Files</dt>
+              <dd><code>rebalancer_brief.json</code> (emailed on events &amp; Sundays) = real tax-first orders, 23% FIFO tax, and live buy-back gauges. <code>my_portfolio.json</code> = what-if simulator only.</dd>
+              <dt>Bear Brake &amp; Buy-Back</dt>
+              <dd>QQQ &lt; 200d avg for 5d trims stocks to 15%–30% and parks the rest in <code>IB01.L</code> ($0 eToro fee). Buy-back fires once <strong>both</strong> clear: QQQ &ge; 200d avg (5d) <strong>and</strong> vol &le; 36%.</dd>
+              <dt>Chart &amp; Flags</dt>
+              <dd>Grey = current, green = kept, red dash = cap (25% core, 8% high-vol), green dot = <code>growth-v4</code>. <strong>Weak Trend</strong> is review-only, never auto-sold.</dd>
+              <dt>After Trading</dt>
+              <dd>Update <code>my_portfolio.json</code> in <code>financial-intelligence</code> and push to GitHub.</dd>
             </dl>
           </div>
 
@@ -99,7 +99,7 @@
               <button id="rb-clear-book" class="rb-btn rb-btn-muted" type="button" hidden>Clear</button>
               <span class="rb-sep" aria-hidden="true"></span>
               <span id="rb-book-msg" class="rb-msg" role="status" aria-live="polite">Load rebalancer_brief.json (live report) or my_portfolio.json (simulator)</span>
-              <span class="rb-privacy-pill">Browser localStorage only</span>
+              <span class="rb-privacy-pill">Browser only · nothing uploaded</span>
             </div>
 
             <div id="rb-paste-panel" class="rb-paste-panel" hidden>
@@ -180,12 +180,12 @@
 
               <div id="rb-view-holdings" role="tabpanel" aria-labelledby="rb-sub-holdings" hidden>
                 <div class="rb-table-wrap" tabindex="0" role="region" aria-label="Portfolio holdings and post-trade kept shares">
-                  <table class="rb-table rb-holdings-table">
+                  <table id="rb-holdings-table" class="rb-table rb-holdings-table">
                     <caption class="sr-only">Portfolio holdings and post-trade kept shares</caption>
                     <thead>
                       <tr>
                         <th scope="col">Ticker</th>
-                        <th scope="col">Sleeve</th>
+                        <th scope="col" class="rb-col-sleeve">Sleeve</th>
                         <th scope="col">Action</th>
                         <th scope="col" class="num">Shares</th>
                         <th scope="col" class="num">Price ($)</th>
@@ -317,6 +317,6 @@
 
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./rebalancer.js?v=d0706ee1d732"></script>
+    <script src="./rebalancer.js?v=fba5fd23f7c7"></script>
   </body>
 </html>
