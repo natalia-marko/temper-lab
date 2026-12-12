@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"1d3344fc19ccd028","symbol":"NCT","data":{"volume":{"rows":{"NCT":[584829,0.21,9.68,0.646,0.95,-0.1682,2.3453]}},"funds":{"rows":{"NCT":[null,4,null,null,null,null,null,29836,53109,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"247a85f64008e075","symbol":"NCT","data":{"volume":{"rows":{"NCT":[624092,0.56,9.0,0.891,0.971,0.5226,16.3105]}},"funds":{"rows":{"NCT":[null,4,null,null,null,null,null,29836,53109,false,0,[],[]]},"manager_names":{}}}}

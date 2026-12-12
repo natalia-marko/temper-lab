@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"1d3344fc19ccd028","symbol":"CHSN","data":{"volume":{"rows":{"CHSN":[3582021,3.49,18.95,0.014,0.221,55.4286,0.1756]}},"funds":{"rows":{"CHSN":[null,8,null,null,null,null,null,82271,88030,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"247a85f64008e075","symbol":"CHSN","data":{"volume":{"rows":{"CHSN":[45748,3.5,16.14,0.682,0.293,0.0304,-0.9404]}},"funds":{"rows":{"CHSN":[null,8,null,null,null,null,null,82271,88030,false,0,[],[]]},"manager_names":{}}}}

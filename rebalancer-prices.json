@@ -1,7 +1,7 @@
 {
   "schema": "rebalancer-prices-v1",
-  "as_of": "2026-12-08",
-  "built_at": "2026-12-08T16:15:21+00:00",
+  "as_of": "2026-12-11",
+  "built_at": "2026-12-12T10:37:29+00:00",
   "tickers": [
     "ASML",
     "KDK",
@@ -14,36 +14,36 @@
   ],
   "prices": {
     "ASML": {
-      "price": 1325.0,
-      "price_date": "2026-12-08"
+      "price": 1313.11,
+      "price_date": "2026-12-11"
     },
     "KDK": {
-      "price": 1.265,
-      "price_date": "2026-12-08"
+      "price": 1.24,
+      "price_date": "2026-12-11"
     },
     "MRAM": {
-      "price": 11.015,
-      "price_date": "2026-12-08"
+      "price": 11.28,
+      "price_date": "2026-12-11"
     },
     "SPCX": {
-      "price": 131.37,
-      "price_date": "2026-12-08"
+      "price": 144.76,
+      "price_date": "2026-12-11"
     },
     "SGOV": {
-      "price": 100.4849,
-      "price_date": "2026-12-08"
+      "price": 100.55,
+      "price_date": "2026-12-11"
     },
     "GLD": {
-      "price": 345.75,
-      "price_date": "2026-12-08"
+      "price": 340.79,
+      "price_date": "2026-12-11"
     },
     "IB01.L": {
-      "price": 122.8732,
-      "price_date": "2026-12-08"
+      "price": 122.98,
+      "price_date": "2026-12-11"
     },
     "IGLN.L": {
-      "price": 73.25,
-      "price_date": "2026-12-08"
+      "price": 71.98,
+      "price_date": "2026-12-11"
     }
   }
 }

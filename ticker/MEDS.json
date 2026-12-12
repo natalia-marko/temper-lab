@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"1d3344fc19ccd028","symbol":"MEDS","data":{"volume":{"rows":{"MEDS":[6621625,0.9,1.85,0.633,0.756,-0.1938,-0.1342]}},"funds":{"rows":{"MEDS":[null,13,null,null,null,null,null,74197,235202,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"247a85f64008e075","symbol":"MEDS","data":{"volume":{"rows":{"MEDS":[6629432,0.09,1.85,0.28,0.756,-0.0853,0.2382]}},"funds":{"rows":{"MEDS":[null,13,null,null,null,null,null,74197,235202,false,0,[],[]]},"manager_names":{}}}}

@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"1d3344fc19ccd028","symbol":"PAAI","data":{"volume":{"rows":{"PAAI":[2238867,0.13,2.98,0.272,0.943,-0.1833,-0.4674]}},"funds":{"rows":{"PAAI":[null,34,null,null,null,null,null,2541212,3176536,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"247a85f64008e075","symbol":"PAAI","data":{"volume":{"rows":{"PAAI":[2227795,0.13,3.0,0.0,0.936,-0.3265,-0.4762]}},"funds":{"rows":{"PAAI":[null,34,null,null,null,null,null,2541212,3176536,false,0,[],[]]},"manager_names":{}}}}
