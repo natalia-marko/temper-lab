@@ -573,25 +573,34 @@ function labelsClash(items, boxes, obstacles, from = 0) {
 }
 
 function placeLabels(items, obstacles, bounds) {
-  const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
-    * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const overlap = (a, b, pad = 0) => Math.max(0, Math.min(a.x + a.w + pad, b.x + b.w + pad) - Math.max(a.x - pad, b.x - pad))
+    * Math.max(0, Math.min(a.y + a.h + pad, b.y + b.h + pad) - Math.max(a.y - pad, b.y - pad));
   const gap = (px, py, b) => Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
-  const dots = items.map(it => ({ x: it.ax - it.r - 1, y: it.ay - it.r - 1, w: it.r * 2 + 2, h: it.r * 2 + 2 }));
+  const dots = items.map(it => ({ x: it.ax - it.r - 1.5, y: it.ay - it.r - 1.5, w: it.r * 2 + 3, h: it.r * 2 + 3 }));
+  const rings = [4, 11, 20, 32, 46, 64, 86, 112];
   const options = items.map((it, i) => {
     const list = [];
-    for (const radius of [it.r + 3, it.r + 10, it.r + 19, it.r + 30]) {
-      for (let degrees = 0; degrees < 360; degrees += 30) {
+    for (const dr of rings) {
+      const radius = it.r + dr;
+      for (let degrees = 0; degrees < 360; degrees += 22.5) {
         const a = degrees * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
         const px = it.ax + radius * c, py = it.ay - radius * s;
-        const box = { x: c > 0.35 ? px : c < -0.35 ? px - it.w : px - it.w / 2,
-          y: Math.abs(s) < 0.5 ? py - it.h / 2 : s > 0 ? py - it.h : py, w: it.w, h: it.h };
+        const box = {
+          x: c > 0.35 ? px : c < -0.35 ? px - it.w : px - it.w / 2,
+          y: Math.abs(s) < 0.45 ? py - it.h / 2 : s > 0 ? py - it.h : py,
+          w: it.w, h: it.h,
+        };
         if (box.x < bounds.x0 || box.y < bounds.y0 || box.x + box.w > bounds.x1 || box.y + box.h > bounds.y1) continue;
         const own = gap(it.ax, it.ay, box);
-        let cost = own * 6 + (own > 12 ? 150 : 0);
-        for (const o of obstacles) cost += overlap(box, o) * 20;
+        let cost = own * 3.5 + (own > 14 ? 45 : 0);
+        for (const o of obstacles) {
+          const ov = overlap(box, o, 1);
+          if (ov > 0) cost += 25000 + ov * 400;
+        }
         dots.forEach((dot, j) => {
-          cost += overlap(box, dot) * 20;
-          if (j !== i && gap(items[j].ax, items[j].ay, box) < own + 3) cost += 600;
+          const ov = overlap(box, dot, 1);
+          if (ov > 0) cost += 25000 + ov * 400;
+          if (j !== i && gap(items[j].ax, items[j].ay, box) < own + 2) cost += 280;
         });
         list.push({ box, cost, own });
       }
@@ -604,11 +613,15 @@ function placeLabels(items, obstacles, bounds) {
     return list;
   });
   const choice = items.map(() => -1);
+  const pairCost = (a, b) => {
+    const ov = overlap(a, b, 1);
+    return ov > 0 ? 25000 + ov * 400 : 0;
+  };
   const costOf = (i, k) => options[i][k].cost + choice.reduce((sum, c, j) =>
-    (j === i || c < 0 ? sum : sum + overlap(options[i][k].box, options[j][c].box) * 30), 0);
-  const crowd = items.map((it, i) => items.filter(other => Math.abs(other.ax - it.ax) < 60 && Math.abs(other.ay - it.ay) < 30).length * 1000 - i);
+    (j === i || c < 0 ? sum : sum + pairCost(options[i][k].box, options[j][c].box)), 0);
+  const crowd = items.map((it, i) => items.filter(other => Math.abs(other.ax - it.ax) < 70 && Math.abs(other.ay - it.ay) < 40).length * 1000 - i);
   const order = items.map((_, i) => i).sort((a, b) => crowd[b] - crowd[a]);
-  for (let pass = 0; pass < 6; pass += 1) {
+  for (let pass = 0; pass < 8; pass += 1) {
     let moved = false;
     for (const i of order) {
       let best = choice[i], bestCost = best < 0 ? Infinity : costOf(i, best);
@@ -620,7 +633,7 @@ function placeLabels(items, obstacles, bounds) {
   return items.map((it, i) => {
     const pick = options[i][choice[i]];
     const nearer = items.some((other, j) => j !== i && gap(other.ax, other.ay, pick.box) < pick.own + 3);
-    return { ...pick.box, far: pick.own > 10 || nearer };
+    return { ...pick.box, far: pick.own > 9 || nearer };
   });
 }
 
@@ -718,62 +731,67 @@ function renderMap() {
     );
   }
   // The two funds and the median stock, each as a diamond with its name.
-  const marks = [['QQQ', mood.indices?.QQQ?.return_252, mood.indices?.QQQ?.return_63],
-    ['SPY', mood.indices?.SPY?.return_252, mood.indices?.SPY?.return_63],
-    [W < 560 ? 'Median' : 'Median stock', b.median_252, b.median_63]].filter(([, x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  const marks = [['QQQ', mood.indices?.QQQ?.return_252, mood.indices?.QQQ?.return_63, 'Nasdaq-100 ETF'],
+    ['SPY', mood.indices?.SPY?.return_252, mood.indices?.SPY?.return_63, 'S&P 500 ETF'],
+    [W < 560 ? 'Median' : 'Median stock', b.median_252, b.median_63, 'Middle eligible stock']].filter(([, x, y]) => Number.isFinite(x) && Number.isFinite(y));
   const items = marks.map(([text, x, y]) => ({ text, ax: sx(x), ay: sy(y), r: 6, w: textWidth(text, 12, 650) + 4, h: 15, kind: 'mark' }));
-  let labelled = view === 'shortlist' && W >= 560;
+  let labelled = view === 'shortlist' && W >= 400;
   if (labelled) {
-    // Name only: both returns show when the reader points at the name or its dot.
+    // Ticker pills sit directly on the plot beside their dots; details appear on hover/focus.
     for (const row of shortRows) {
-      items.push({ text: row.symbol, ax: sx(row.x), ay: sy(row.y), r: 5, w: textWidth(row.symbol, 11) + 13, h: 18,
+      items.push({ text: row.symbol, ax: sx(row.x), ay: sy(row.y), r: 5, w: textWidth(row.symbol, 10.5, 650) + 10, h: 17,
         kind: 'pill', up: row.y > 0, row });
     }
   }
   const bounds = { x0: m.l + 1, y0: m.t + 1, x1: W - m.r - 1, y1: H - m.b - 1 };
   let boxes = placeLabels(items, obstacles, bounds);
-  // Safety net: if any Shortlist label can't be placed without touching, list the names under the map instead.
+  // Safety net only if labels still clash on an unusually tight screen.
   if (labelled && labelsClash(items, boxes, obstacles, marks.length)) {
     labelled = false;
     items.splice(marks.length);
     boxes = placeLabels(items, obstacles, bounds);
   }
+  const leaders = new Map();
   items.forEach((it, i) => {
     if (!boxes[i].far) return;
     const [qx, qy] = nearestPoint(boxes[i], it.ax, it.ay);
-    svgElement(svg, 'line', { x1: it.ax.toFixed(1), y1: it.ay.toFixed(1), x2: qx.toFixed(1), y2: qy.toFixed(1),
+    const line = svgElement(svg, 'line', { x1: it.ax.toFixed(1), y1: it.ay.toFixed(1), x2: qx.toFixed(1), y2: qy.toFixed(1),
       class: `mm-leader ${it.kind === 'pill' ? (it.up ? 'up' : 'down') : ''}` });
+    if (it.row) leaders.set(it.row, line);
   });
   for (const [text, x, y] of marks) {
     const cx = sx(x), cy = sy(y);
     svgElement(svg, 'rect', { x: (cx - 5).toFixed(1), y: (cy - 5).toFixed(1), width: 10, height: 10,
       transform: `rotate(45 ${cx.toFixed(1)} ${cy.toFixed(1)})`, class: 'mm-diamond' });
   }
-  const pills = [];
-  items.forEach((it, i) => {
-    const box = boxes[i];
-    if (it.kind === 'pill') {
-      const rect = svgElement(svg, 'rect', { x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h, rx: 9,
-        class: `mm-pill ${it.up ? 'up' : 'down'}` });
-      pills.push({ row: it.row, box, rect });
-      svgElement(svg, 'text', { x: (box.x + box.w / 2).toFixed(1), y: (box.y + 12.5).toFixed(1), 'text-anchor': 'middle',
-        class: `mm-pill-text ${it.up ? 'up' : 'down'}` }, it.text);
-    } else {
-      svgElement(svg, 'text', { x: (box.x + 2).toFixed(1), y: (box.y + 11.5).toFixed(1), class: 'mm-mark-text' }, it.text);
-    }
-  });
-  // Corner names last, with a white halo, so a leader line passes behind them.
+  // Corner names sit behind interactive dots/pills, with a white halo so leader lines pass cleanly.
   for (const { text, ...attributes } of corners) svgElement(svg, 'text', attributes, text);
+  const hit = svgElement(svg, 'rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent', class: 'chart-hit' });
+  const shortDots = new Map();
   for (const row of shortRows) {
     const cx = sx(row.x).toFixed(1), cy = sy(row.y).toFixed(1), fill = row.y > 0 ? MAP_INK.up : MAP_INK.down;
     // Beyond the frame: an arrow on the edge pointing the way it lies.
     const turn = row.x > xr[1] ? 90 : row.x < xr[0] ? -90 : row.y > yr[1] ? 0 : row.y < yr[0] ? 180 : null;
     const dot = turn === null
-      ? svgElement(svg, 'circle', { cx, cy, r: 5, fill, class: 'mm-short-dot' })
+      ? svgElement(svg, 'circle', { cx, cy, r: 5, fill, class: 'mm-short-dot', 'pointer-events': 'none' })
       : svgElement(svg, 'path', { d: `M${cx} ${cy - 6}L${+cx + 5.5} ${+cy + 4}L${cx - 5.5} ${+cy + 4}Z`,
-        transform: `rotate(${turn} ${cx} ${cy})`, fill, class: 'mm-short-dot' });
-    svgElement(dot, 'title', {}, `${row.symbol} · 12m ${percent(row.x)} · 3m ${percent(row.y)}`);
+        transform: `rotate(${turn} ${cx} ${cy})`, fill, class: 'mm-short-dot', 'pointer-events': 'none' });
+    shortDots.set(row, dot);
   }
+  const pills = [];
+  items.forEach((it, i) => {
+    const box = boxes[i];
+    if (it.kind === 'pill') {
+      const group = svgElement(svg, 'g', { class: 'mm-pill-group', tabindex: '0', role: 'button', 'aria-label': `${it.text} details` });
+      const rect = svgElement(group, 'rect', { x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h, rx: 8.5,
+        class: `mm-pill ${it.up ? 'up' : 'down'}` });
+      svgElement(group, 'text', { x: (box.x + box.w / 2).toFixed(1), y: (box.y + 12).toFixed(1), 'text-anchor': 'middle',
+        class: `mm-pill-text ${it.up ? 'up' : 'down'}` }, it.text);
+      pills.push({ row: it.row, box, rect, group });
+    } else {
+      svgElement(svg, 'text', { x: (box.x + 2).toFixed(1), y: (box.y + 11.5).toFixed(1), class: 'mm-mark-text', 'pointer-events': 'none' }, it.text);
+    }
+  });
   if (view === 'shortlist' && shortRows.length && !labelled) {
     for (const key of ['leading', 'fading', 'rebounding', 'lagging']) {
       const group = shortRows.filter(row => quadrantOf(row) === key);
@@ -784,41 +802,117 @@ function renderMap() {
     }
     names.hidden = false;
   }
-  // Hover or tap: the nearest lit point, or the Shortlist name under the pointer, with both returns.
-  // A labelled name shows them in a box just above its label; anything else in the line under the map.
+  // Hover, tap, or keyboard focus: show a floating detail card right beside the pointed dot/label.
   const lit = rows.filter(on);
-  const hit = svgElement(svg, 'rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent', class: 'chart-hit' });
-  const tip = svgElement(svg, 'g', { class: 'mm-tip', 'pointer-events': 'none', visibility: 'hidden' });
-  const tipBox = svgElement(tip, 'rect', { rx: 6, height: 20 }), tipText = svgElement(tip, 'text', {});
-  const show = row => {
-    const text = row ? `${row.symbol} · ${sectorLabel(row.sector)} · 12m ${percent(row.x)} · 3m ${percent(row.y)}${beyond(row) ? ' · beyond the frame' : ''}` : '';
-    const pill = row ? pills.find(p => p.row === row) : null;
-    for (const p of pills) p.rect.classList.toggle('hot', p === pill);
-    if (!pill) { tip.setAttribute('visibility', 'hidden'); readout.textContent = text; return; }
-    const w = textWidth(text, 11) + 16, b = pill.box;
-    const x = Math.min(Math.max(b.x + b.w / 2 - w / 2, 0), W - w), y = b.y - 24 >= 0 ? b.y - 24 : b.y + b.h + 4;
-    tipBox.setAttribute('x', x.toFixed(1)); tipBox.setAttribute('y', y.toFixed(1)); tipBox.setAttribute('width', w.toFixed(1));
-    tipText.setAttribute('x', (x + 8).toFixed(1)); tipText.setAttribute('y', (y + 14).toFixed(1)); tipText.textContent = text;
-    tip.setAttribute('visibility', 'visible'); readout.textContent = '';
+  const benchItems = marks.map(([label, x, y, sub]) => ({ symbol: label, x, y, bench: true, sub }));
+  const hoverRing = svgElement(svg, 'circle', { r: 8, class: 'mm-hover-ring', visibility: 'hidden', 'pointer-events': 'none' });
+  const popId = 'mm-map-popover';
+  const pop = appendText(target, 'div', '', 'mm-popover');
+  pop.id = popId;
+  pop.setAttribute('role', 'tooltip');
+  pop.hidden = true;
+  const popHead = appendText(pop, 'div', '', 'mm-pop-head');
+  const popSym = appendText(popHead, 'strong', '', 'mm-pop-sym');
+  const popQuad = appendText(popHead, 'span', '', 'mm-pop-quad');
+  const popMeta = appendText(pop, 'div', '', 'mm-pop-meta');
+  const popGrid = appendText(pop, 'div', '', 'mm-pop-metrics');
+  const m12 = appendText(popGrid, 'div', ''), m3 = appendText(popGrid, 'div', '');
+  appendText(m12, 'span', '12-month'); const pop12 = appendText(m12, 'strong', '');
+  appendText(m3, 'span', '3-month'); const pop3 = appendText(m3, 'strong', '');
+  const popNote = appendText(pop, 'div', '', 'mm-pop-note');
+  popNote.hidden = true;
+
+  let activeItem = null;
+  const positionPop = (ax, ay, box) => {
+    const pad = 10, estW = 206, estH = 104;
+    const anchorTop = box ? box.y : ay - 7;
+    const anchorBottom = box ? box.y + box.h : ay + 7;
+    const anchorCenter = box ? box.x + box.w / 2 : ax;
+    const placeAbove = anchorTop - estH - pad >= 0;
+    const leftPx = Math.min(Math.max(anchorCenter - estW / 2, 4), Math.max(4, W - estW - 4));
+    const topPx = placeAbove ? anchorTop - estH - pad : Math.min(H - estH - 4, anchorBottom + pad);
+    pop.style.left = `${(leftPx / W * 100).toFixed(2)}%`;
+    pop.style.top = `${(Math.max(4, topPx) / H * 100).toFixed(2)}%`;
+    pop.dataset.place = placeAbove ? 'above' : 'below';
+  };
+  const show = item => {
+    activeItem = item || null;
+    const pill = item && !item.bench ? pills.find(p => p.row === item) : null;
+    target.classList.toggle('has-hot', Boolean(pill));
+    for (const p of pills) {
+      const isHot = p === pill;
+      p.rect.classList.toggle('hot', isHot);
+      p.group.classList.toggle('hot', isHot);
+    }
+    for (const [r, line] of leaders) line.classList.toggle('hot', r === item);
+    for (const [r, dot] of shortDots) dot.classList.toggle('hot', r === item);
+    readout.textContent = '';
+    if (!item) {
+      hoverRing.setAttribute('visibility', 'hidden');
+      pop.hidden = true;
+      return;
+    }
+    const ax = sx(item.x), ay = sy(item.y);
+    hoverRing.setAttribute('cx', ax.toFixed(1));
+    hoverRing.setAttribute('cy', ay.toFixed(1));
+    hoverRing.setAttribute('visibility', 'visible');
+    popSym.textContent = item.symbol;
+    if (item.bench) {
+      popQuad.textContent = 'Benchmark';
+      popQuad.className = 'mm-pop-quad bench';
+      popMeta.textContent = item.sub;
+      popNote.hidden = true;
+    } else {
+      const qKey = quadrantOf(item);
+      const qLabel = QUADRANTS.find(([k]) => k === qKey)[1];
+      popQuad.textContent = qLabel;
+      popQuad.className = `mm-pop-quad ${item.y > 0 ? 'up' : 'down'}`;
+      const tags = [sectorLabel(item.sector)];
+      if (item.short) tags.push('Shortlist');
+      else if (item.lists) tags.push('On lists');
+      popMeta.textContent = tags.join(' · ');
+      const isOut = beyond(item);
+      popNote.textContent = isOut ? 'Beyond frame (arrow on edge)' : '';
+      popNote.hidden = !isOut;
+    }
+    pop12.textContent = percent(item.x);
+    pop12.className = item.x > 0 ? 'positive' : item.x < 0 ? 'negative' : '';
+    pop3.textContent = percent(item.y);
+    pop3.className = item.y > 0 ? 'positive' : item.y < 0 ? 'negative' : '';
+    positionPop(ax, ay, pill ? pill.box : null);
+    pop.hidden = false;
   };
   const inspect = event => {
-    const bounds = svg.getBoundingClientRect(), scale = W / Math.max(1, bounds.width);
-    const px = (event.clientX - bounds.left) * scale, py = (event.clientY - bounds.top) * scale;
-    let best = null, dist = 14;
+    const rect = svg.getBoundingClientRect(), scale = W / Math.max(1, rect.width);
+    const px = (event.clientX - rect.left) * scale, py = (event.clientY - rect.top) * scale;
+    const named = pills.find(({ box }) => px >= box.x - 2 && px <= box.x + box.w + 2 && py >= box.y - 2 && py <= box.y + box.h + 2);
+    if (named) { show(named.row); return; }
+    let best = null, dist = 16;
     for (const row of lit) {
       const d = Math.hypot(sx(row.x) - px, sy(row.y) - py);
       if (d < dist) { dist = d; best = row; }
     }
-    const named = pills.find(({ box }) => px >= box.x && px <= box.x + box.w && py >= box.y && py <= box.y + box.h);
-    show(named ? named.row : best);
+    for (const bm of benchItems) {
+      const d = Math.hypot(sx(bm.x) - px, sy(bm.y) - py);
+      if (d < dist) { dist = d; best = bm; }
+    }
+    show(best);
   };
+  for (const p of pills) {
+    p.group.addEventListener('focus', () => { p.group.setAttribute('aria-describedby', popId); show(p.row); });
+    p.group.addEventListener('blur', () => { if (activeItem === p.row) show(null); });
+    p.group.addEventListener('keydown', event => { if (event.key === 'Escape') show(null); });
+    p.group.addEventListener('pointerenter', () => show(p.row));
+    p.group.addEventListener('pointerdown', event => { event.stopPropagation(); show(p.row); });
+  }
   hit.addEventListener('pointermove', inspect);
   hit.addEventListener('pointerdown', inspect);
-  hit.addEventListener('pointerleave', () => show(null));
+  svg.addEventListener('pointerleave', () => show(null));
+  svg.addEventListener('keydown', event => { if (event.key === 'Escape') show(null); });
   const outside = rows.filter(beyond).length, shortOut = shortRows.filter(beyond).length;
   $('mm-map-caption').textContent = (cropped
-    ? `Frame fitted to the Shortlist; other stocks outside it are not drawn${shortOut ? `, and ${shortOut} name${shortOut === 1 ? '' : 's'} beyond it sit${shortOut === 1 ? 's' : ''} on its edge as ${shortOut === 1 ? 'an arrow' : 'arrows'}` : ''}. Point at a dot or name for both returns. `
-    : `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. `)
+    ? `Frame fitted to the Shortlist; other stocks outside it are not drawn${shortOut ? `, and ${shortOut} name${shortOut === 1 ? '' : 's'} beyond it sit${shortOut === 1 ? 's' : ''} on its edge as ${shortOut === 1 ? 'an arrow' : 'arrows'}` : ''}. Point at a dot or label for full details. `
+    : `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. Point at any dot for full details. `)
     + 'Green: rose over 3 months · amber: fell or flat. Returns to the Friday close; each stock counted once. '
     + (Number.isFinite(mood.price_history_count) && Number.isFinite(mood.universe_count)
       ? `Returns cover ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible stocks: those with both return windows.` : '');
