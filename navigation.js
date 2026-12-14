@@ -96,4 +96,57 @@
     render();
     if (focusWasInSidebar && sidebar.inert) openButton.focus();
   });
+
+  // Progressive fallback for native commandfor/command="toggle-popover" info buttons.
+  const hasCommands = typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
+  const hasPopover = typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+  if (!hasCommands && typeof document.querySelectorAll === 'function') {
+    for (const btn of document.querySelectorAll('button.info-btn[commandfor][command="toggle-popover"]')) {
+      if (btn.id === 'rl-info-btn') continue;
+      const pop = document.getElementById(btn.getAttribute('commandfor'));
+      if (!pop) continue;
+      const close = pop.querySelector('[command="hide-popover"]');
+      const setOpen = (open) => {
+        if (hasPopover) { if (open) pop.showPopover(); else pop.hidePopover(); }
+        else { pop.classList.toggle('rl-open', open); btn.setAttribute('aria-expanded', String(open)); }
+      };
+      btn.setAttribute('aria-expanded', 'false');
+      btn.addEventListener('click', () => setOpen(!(hasPopover ? pop.matches(':popover-open') : pop.classList.contains('rl-open'))));
+      if (close) close.addEventListener('click', () => { setOpen(false); btn.focus(); });
+      if (hasPopover) pop.addEventListener('toggle', (e) => btn.setAttribute('aria-expanded', String(e.newState === 'open')));
+    }
+  }
+
+  // Mobile-only collapsible secondary filter drawers (desktop stays inline via display:contents).
+  if (typeof document.querySelectorAll === 'function') {
+    for (const btn of document.querySelectorAll('button[data-filter-toggle]')) {
+      const host = btn.closest('.os-toolbar, .evidence-filters, .bs-controls');
+      const body = host && host.querySelector('.mob-filter-body');
+      if (!host || !body) continue;
+      const badge = btn.querySelector('.mob-filter-badge');
+      const syncBadge = () => {
+        if (!badge) return;
+        let active = 0;
+        for (const cb of body.querySelectorAll('input[type="checkbox"]')) {
+          if (cb.checked !== cb.defaultChecked) active += 1;
+        }
+        for (const sel of body.querySelectorAll('select')) {
+          if (sel.selectedIndex > 0) active += 1;
+        }
+        badge.textContent = active ? String(active) : '';
+        badge.hidden = !active;
+        btn.classList.toggle('has-active', active > 0);
+      };
+      btn.addEventListener('click', () => {
+        const open = host.dataset.filtersOpen !== 'true';
+        host.dataset.filtersOpen = String(open);
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      body.addEventListener('change', syncBadge);
+      body.addEventListener('click', (e) => {
+        if (e.target && e.target.id === 'reset-filters') setTimeout(syncBadge, 0);
+      });
+      syncBadge();
+    }
+  }
 })();

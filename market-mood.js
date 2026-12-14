@@ -911,11 +911,11 @@ function renderMap() {
   svg.addEventListener('keydown', event => { if (event.key === 'Escape') show(null); });
   const outside = rows.filter(beyond).length, shortOut = shortRows.filter(beyond).length;
   $('mm-map-caption').textContent = (cropped
-    ? `Frame fitted to the Shortlist; other stocks outside it are not drawn${shortOut ? `, and ${shortOut} name${shortOut === 1 ? '' : 's'} beyond it sit${shortOut === 1 ? 's' : ''} on its edge as ${shortOut === 1 ? 'an arrow' : 'arrows'}` : ''}. Point at a dot or label for full details. `
-    : `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} beyond the frame sit on its edge. Point at any dot for full details. `)
-    + 'Green: rose over 3 months · amber: fell or flat. Returns to the Friday close; each stock counted once. '
+    ? `Fitted to Shortlist${shortOut ? ` (${shortOut} edge ${shortOut === 1 ? 'arrow' : 'arrows'})` : ''}`
+    : `${outside.toLocaleString()} stock${outside === 1 ? '' : 's'} on frame edge`)
+    + ' · Green: 3M up · Amber: flat/down'
     + (Number.isFinite(mood.price_history_count) && Number.isFinite(mood.universe_count)
-      ? `Returns cover ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible stocks: those with both return windows.` : '');
+      ? ` · ${mood.price_history_count.toLocaleString()} of ${mood.universe_count.toLocaleString()} eligible.` : '.');
 }
 
 // List check calls this once its file (with the Shortlist) has loaded.
@@ -957,8 +957,8 @@ function renderLeadership(mood, period) {
     bar.style.left = `${(row.median < 0 ? 50 - width : 50).toFixed(1)}%`;
     appendText(item, 'strong', percent(row.median), row.median < 0 ? 'negative' : 'positive');
   }
-  appendText(target, 'p', `Median stock return by sector over ${label}; bar ends ±${Math.round(scale * 100)}%.`
-    + (unclassified ? ` ${unclassified.count} stock${unclassified.count === 1 ? '' : 's'} with no industry match left out.` : ''), 'mm-note');
+  appendText(target, 'p', `Sector median (${label}) · bars ±${Math.round(scale * 100)}%`
+    + (unclassified ? ` · ${unclassified.count} unclassified out.` : '.'), 'mm-note');
 }
 
 // ---- Weather strip ----------------------------------------------------------------------

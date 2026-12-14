@@ -1318,6 +1318,11 @@ function listNote() {
 
 function render() {
   const setup = state.desk.setups[state.screen];
+  const infoTitle = $("rl-info-title");
+  if (infoTitle) {
+    const label = SCREENS.find(([key]) => key === state.screen)?.[1] || "this list";
+    infoTitle.textContent = `About ${label}`;
+  }
   $("method-copy").textContent = setup.method || "Method not recorded in this snapshot.";
   $("method-version").textContent = `Method version: ${setup.version || "not recorded"}`;
   $("caption").textContent = state.desk.captions?.[state.screen] || "";
@@ -1351,6 +1356,8 @@ function render() {
     : "0 companies";
   $("prev").disabled = state.page === 0;
   $("next").disabled = state.page >= pages - 1;
+  const pager = $("pager");
+  if (pager) pager.hidden = pages <= 1;
   setSearchStatus(searchNotice(all));
   renderHead();
   renderBody(shown);
@@ -1462,6 +1469,48 @@ function bind() {
     render();
     $("head").querySelector(`button[data-sort="${key}"]`).focus();
   });
+  wireInfoPopover();
+}
+
+function wireInfoPopover() {
+  const btn = $("rl-info-btn");
+  const pop = $("rl-info-popover");
+  const close = $("rl-info-close");
+  if (!btn || !pop) return;
+  const hasCommands = typeof HTMLButtonElement !== "undefined" && "commandForElement" in HTMLButtonElement.prototype;
+  const hasPopover = typeof HTMLElement !== "undefined" && Object.hasOwn(HTMLElement.prototype, "popover");
+  const returnFocus = () => { if (typeof btn.focus === "function") btn.focus(); };
+  let closeClicked = false;
+  if (close) close.addEventListener("click", () => { closeClicked = true; if (!hasCommands) setOpen(false); });
+  if (hasPopover) {
+    pop.addEventListener("toggle", (e) => {
+      if (!hasCommands) btn.setAttribute("aria-expanded", String(e.newState === "open"));
+      if (e.newState === "closed" && closeClicked) { closeClicked = false; returnFocus(); }
+    });
+  }
+  if (hasCommands) return;
+  function setOpen(open) {
+    if (hasPopover) {
+      if (open) pop.showPopover(); else pop.hidePopover();
+    } else {
+      pop.classList.toggle("rl-open", open);
+      btn.setAttribute("aria-expanded", String(open));
+      if (!open && closeClicked) { closeClicked = false; returnFocus(); }
+    }
+  }
+  btn.setAttribute("aria-expanded", "false");
+  btn.addEventListener("click", () => {
+    const isOpen = hasPopover ? pop.matches(":popover-open") : pop.classList.contains("rl-open");
+    setOpen(!isOpen);
+  });
+  if (!hasPopover) {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && pop.classList.contains("rl-open")) { closeClicked = true; setOpen(false); }
+    });
+    document.addEventListener("click", (e) => {
+      if (pop.classList.contains("rl-open") && !pop.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+    });
+  }
 }
 
 let controlsBound = false;
@@ -1501,7 +1550,8 @@ async function start() {
       if (releaseResponse.ok) {
         const release = await releaseResponse.json();
         const historical = release.historical_validation?.status || "unknown";
-        $("release-status").textContent = `Current release: ${release.status || "unknown"} · Data checks: ${historical}`;
+        const statusLabel = release.status === "published" ? "Published" : (release.status || "Release");
+        $("release-status").textContent = `${statusLabel} · checks ${historical}`;
         $("release-status").title = "The weekly files agree with each other and with the stored comparison. This says nothing about returns.";
       }
     } catch (releaseError) {

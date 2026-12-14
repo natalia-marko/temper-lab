@@ -6,8 +6,8 @@
     <meta name="description" content="Your starred US stocks with price trend and timing context, stored privately in your browser only." />
     <title>Temper Lab — Watchlist</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
+    <link rel="stylesheet" href="./desk.css?v=c6a5646341f4" />
+    <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body class="watchlist-page">
@@ -33,20 +33,32 @@
       <main id="main-content">
         <section class="heading wl-heading">
           <div class="wl-head-main">
-            <div class="eyebrow" data-note>WATCHLIST</div>
+            <div class="eyebrow">WATCHLIST</div>
             <div class="wl-title-bar">
               <h1>Watchlist</h1>
+              <button id="wl-info-btn" class="info-btn" type="button" commandfor="wl-info-popover" command="toggle-popover" aria-label="About watchlist"><span aria-hidden="true">i</span></button>
               <div class="wl-tabs" role="tablist" aria-label="Watchlist views">
                 <button type="button" id="wl-tab-saved" class="on" role="tab" aria-selected="true">Saved</button>
                 <button type="button" id="wl-tab-timing" role="tab" aria-selected="false">Timing</button>
               </div>
             </div>
-            <p>Press ☆ next to any ticker on any page to add it here. Press ★ to remove it.</p>
+            <p class="page-lead">Star any ticker (☆) on any page to track it here — saved privately in your browser only.</p>
           </div>
           <div class="snapshot-status">
             <span id="wl-asof" class="week" role="status">Loading…</span>
           </div>
         </section>
+        <div id="wl-info-popover" class="info-popover" popover="auto">
+          <div class="info-popover-head">
+            <h2>About Watchlist</h2>
+            <button id="wl-info-close" class="info-popover-close" type="button" commandfor="wl-info-popover" command="hide-popover" aria-label="Close">✕</button>
+          </div>
+          <ul class="info-popover-list">
+            <li><strong>Private to this browser:</strong> Stars and personal notes never leave your device. Use <strong>Copy link</strong> to open the same list elsewhere.</li>
+            <li><strong>Saved tab:</strong> Shows weekly list membership, month-end trend status, upcoming earnings, 30-day EPS revisions, and recent insider activity.</li>
+            <li><strong>Timing tab:</strong> Compares 1-year paths with three tested trend rules (50/200-day averages &amp; 12–1m return), plus RSI/MACD context.</li>
+          </ul>
+        </div>
 
         <div id="wl-shared-banner" class="wl-shared-banner" hidden></div>
 
@@ -108,7 +120,6 @@
           <p id="wl-drawer-hint" class="wl-drawer-hint" hidden>Click any row to open its full Ticker Card below.</p>
           <section id="wl-inspector" class="wl-drawer" aria-label="Selected company summary" hidden></section>
           <p id="wl-source" class="wl-note" data-note></p>
-          <p class="wl-note" data-note>Stars and personal notes are kept in this browser only: use Copy link to open the same list on another device.</p>
         </section>
 
         <section id="wl-timing-panel" class="surface" role="tabpanel" aria-labelledby="wl-tab-timing" hidden>
@@ -143,6 +154,6 @@
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./decision-tape.js?v=2971ea59b588"></script>
     <script src="./watchlist-page.js?v=ecb0b612b718"></script>
-    <script src="./navigation.js?v=012ff462baf6"></script>
+    <script src="./navigation.js?v=45a0c9056d9e"></script>
   </body>
 </html>

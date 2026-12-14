@@ -2,10 +2,12 @@
    Calm editorial palette: green (#1e6547) = buying & active checks, amber (#9a5b0c) = unscheduled sells,
    slate/muted = planned, routine, or neutral context. Inter sans-serif everywhere. */
 .insights-label { color: #6e7f72; font-size: 12px; letter-spacing: .03em; }
-.ownership-page h1 { font-family: inherit; font-weight: 700; letter-spacing: -.025em; color: var(--ink); margin: 0; font-size: 26px; line-height: 1.15; }
+.ownership-page h1 { font-family: inherit; font-weight: 700; letter-spacing: -.03em; color: var(--ink); margin: 0; font-size: 32px; line-height: 1.15; }
 .os-heading { align-items: center; padding-top: 20px; padding-bottom: 12px; gap: 12px 20px; }
+@media (max-width: 860px) { .os-heading { align-items: flex-start; } }
 .os-head-main { min-width: 0; flex: 1 1 auto; }
-.os-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; }
+.os-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 4px; }
+.os-title-row .os-tablist { margin-left: 6px; }
 .ownership-page .snapshot-status small a { color: var(--green); font-weight: 600; text-decoration: none; }
 
 /* Single-row primary tabs (WCAG 1.4.1 underline via ::after, no wrap, no width shift). */
@@ -222,4 +224,20 @@
   .os-table-note, .os-excluded-foot, .os-banner { margin-left: 14px; margin-right: 14px; }
   #os-detail { width: 100vw; padding: 0 14px 28px; }
   .os-drawer-nav { margin: 0 -14px 12px; padding: 12px 14px 10px; }
+}
+@media (max-width: 600px) {
+  .ownership-page h1 { font-size: 21px; }
+  .os-heading .eyebrow { padding-right: 175px; }
+  .os-title-row { gap: 4px 8px; }
+  .os-title-row .os-tablist { margin-left: 0; }
+  .os-tab { min-height: 30px; padding: 0 8px; font-size: 12px; }
+  .os-toolbar { padding: 8px 12px; gap: 6px 8px; }
+  .os-search-wrap { flex: 1 1 0; min-width: 0; }
+  .os-search-wrap input { min-height: 30px; height: 30px; font-size: 11.5px; padding: 0 8px; }
+  .os-toggle { min-height: 24px; font-size: 11.5px; }
+  .os-select { font-size: 11px; }
+  .os-select select { min-height: 28px; font-size: 11.5px; }
+  .os-count { font-size: 11px; flex-basis: 100%; margin-left: 0; }
+  .os-lenses { padding: 7px 12px; gap: 5px; }
+  .os-lens { min-height: 26px; padding: 0 9px; font-size: 11px; }
 }

@@ -108,7 +108,7 @@
       { label: "Industry", className: "bs-ind" },
       { label: "Rank", className: "bs-num" },
       { label: "Profit / assets", className: "bs-num" },
-      ...checksFor(data).map(([, label]) => ({ label })),
+      ...checksFor(data).map(([, label]) => ({ label, className: "bs-check-col" })),
     ];
   }
 
@@ -126,7 +126,7 @@
     ticker.append(tickerLink(row));
     const cells = [star, ticker, company, el("td", "bs-ind", industryName(row.industry)),
       el("td", "bs-num", `${row.rank} of ${row.peers}`), el("td", "bs-num", pct(row.profit0))];
-    for (const [key] of checksFor(state.data)) { const td = el("td"); td.append(badge(row[key])); cells.push(td); }
+    for (const [key] of checksFor(state.data)) { const td = el("td", "bs-check-cell"); td.append(badge(row[key])); cells.push(td); }
     tr.append(...cells);
     return tr;
   }
@@ -286,13 +286,12 @@
   function syncVersionCopy(data) {
     const v2 = isV2(data);
     const infoTitle = v2 ? "Where these checks come from" : "What the past shows";
+    const groupCount = data.counts?.industries;
     $("bs-lead").textContent = v2
-      ? "Every eligible company, ranked by operating profit per dollar of assets within its economic peer group. Six checks show whether profit history, stability, cash, self-funding, debt and sales have held up. A profile to read, not a forecast."
-      : "Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.";
+      ? `Operating profit per dollar of assets within ${groupCount ? `${groupCount} peer groups` : "peer groups"}, plus six filing checks. Profile, not a forecast.`
+      : "Operating profit per dollar of assets within each industry, plus three filing checks. Profile, not a forecast.";
     $("bs-info-title").textContent = infoTitle;
     $("bs-info-btn").setAttribute("aria-label", infoTitle);
-    $("bs-industries-label").textContent = v2 ? "peer groups" : "industries";
-    $("bs-allpass-label").textContent = v2 ? "pass all six checks" : "pass all three checks";
     $("bs-board-title").textContent = v2 ? "Ranking within each peer group" : "Ranking within each industry";
     $("bs-industry-field-label").textContent = v2 ? "Peer group" : "Industry";
     $("bs-pass-label").textContent = v2 ? "Passes all six" : "Passes all three";
@@ -311,13 +310,15 @@
     const v2 = isV2(data);
     syncVersionCopy(data);
     $("bs-week").textContent = `List of ${dayYear(data.list.as_of)}`;
-    $("bs-next").textContent = `Built once a month, at the last weekly freeze.\nNext list: after the last freeze of ${monthName(data.list.next_month)}.`;
+    $("bs-next").textContent = `Built once a month, at the last weekly freeze. Next list: after the last freeze of ${monthName(data.list.next_month)}.`;
     $("aside-week").textContent = dayYear(data.as_of);
-    $("bs-ranked").textContent = data.counts.ranked.toLocaleString("en-US");
-    $("bs-industries").textContent = data.counts.industries.toLocaleString("en-US");
-    $("bs-allpass").textContent = data.counts.all_pass.toLocaleString("en-US");
+    $("bs-allpass").textContent = `(${data.counts.all_pass.toLocaleString("en-US")})`;
     const select = $("bs-industry");
-    select.replaceChildren(new Option(`${v2 ? "All peer groups" : "All industries"} (${data.counts.ranked.toLocaleString("en-US")})`, "all"),
+    const groupCount = data.counts.industries.toLocaleString("en-US");
+    const allLabel = v2
+      ? (data.counts.industries === 1 ? "All peer groups" : `All ${groupCount} peer groups`)
+      : (data.counts.industries === 1 ? "All industries" : `All ${groupCount} industries`);
+    select.replaceChildren(new Option(`${allLabel} (${data.counts.ranked.toLocaleString("en-US")})`, "all"),
       ...data.industries.map((i) => new Option(v2 ? `${i.label} (${i.count})` : `${i.label} · SIC ${i.code} (${i.count})`, i.code)));
     select.value = state.industry;
     $("bs-status").hidden = true;

@@ -1,8 +1,9 @@
 /* Analyst ratings: one-line header, Wall Street vs Price divergence map, and full 8-column table. */
 .ar-heading { align-items: center; padding-top: 20px; padding-bottom: 12px; }
 .ar-head-main { min-width: 0; }
-.ar-title-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ar-title-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
 .ar-title-bar h1 { margin: 0; }
+.ar-title-bar .ar-list-tabs { margin-left: 4px; }
 .ar-list-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; background: #edf1ee; padding: 3px; border-radius: 9px; }
 .ar-list-tabs button { border: 0; background: transparent; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; color: #465b4e; cursor: pointer; white-space: nowrap; }
 .ar-list-tabs button.on { background: #fff; color: #1f4d36; box-shadow: 0 1px 2px #00000014; }
@@ -179,13 +180,25 @@
   .ar-stage { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
+  .ar-heading { align-items: flex-start; }
+  .ar-head-main { width: 100%; }
   .ar-stage { margin-left: 14px; margin-right: 14px; }
   .analyst-tiles, .analyst-cards { padding-left: 14px; padding-right: 14px; }
 }
 @media (max-width: 620px) {
-  .ar-toolbar { padding: 12px 14px 8px; }
+  .ar-stage { margin-left: 10px; margin-right: 10px; gap: 10px; }
+  .ar-card { padding: 12px; }
+  .ar-card-head h2 { font-size: 13.5px; }
+  .ar-title-bar { gap: 5px 8px; max-width: 100%; }
+  .ar-title-bar .ar-list-tabs { margin-left: 0; display: flex; flex-wrap: nowrap; overflow-x: auto; width: 100%; max-width: 100%; scrollbar-width: none; }
+  .ar-list-tabs button { padding: 4px 8px; font-size: 11px; }
+  .ar-list-tabs::-webkit-scrollbar { display: none; }
+  .analyst-tiles { display: none; }
+  .ar-toolbar { padding: 9px 12px 6px; }
+  .ar-inputs { gap: 6px; }
+  .ar-inputs input, .ar-inputs select, #analyst-reset { height: 30px; font-size: 11.5px; padding: 0 8px; }
   .ar-inputs input { width: 100%; }
-  .analyst-flags { padding: 0 14px 10px; }
-  .analyst-method { margin: 12px 14px 0; }
-  .analyst-tile .v { font-size: 21px; }
+  .analyst-flags { padding: 0 12px 8px; }
+  .analyst-method { margin: 10px 12px 0; }
+  .analyst-tile .v { font-size: 20px; }
 }

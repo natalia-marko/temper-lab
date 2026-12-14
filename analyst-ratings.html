@@ -6,9 +6,9 @@
     <meta name="description" content="Consensus analyst ratings and price targets for the companies on the current Temper Lab screening lists." />
     <title>Temper Lab — Analyst ratings</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./analyst-ratings.css?v=5f6a76d62edb" />
-    <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
+    <link rel="stylesheet" href="./desk.css?v=c6a5646341f4" />
+    <link rel="stylesheet" href="./analyst-ratings.css?v=6f7239bde1ed" />
+    <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body>
@@ -35,9 +35,10 @@
       <main id="main-content">
         <section class="heading ar-heading">
           <div class="ar-head-main">
-            <div class="eyebrow" data-note>OPINION SCREEN</div>
+            <div class="eyebrow">OPINION SCREEN</div>
             <div class="ar-title-bar">
               <h1 id="analyst-title">Analyst ratings</h1>
+              <button id="ar-info-btn" class="info-btn" type="button" commandfor="ar-info-popover" command="toggle-popover" aria-label="About analyst ratings"><span aria-hidden="true">i</span></button>
               <div id="analyst-lists" class="ar-list-tabs" role="group" aria-label="Research list">
                 <button type="button" data-analyst-list="all" class="on" aria-pressed="true">All <span class="n" data-list-count="all"></span></button>
                 <button type="button" data-analyst-list="shortlist" aria-pressed="false">Shortlist <span class="n" data-list-count="shortlist"></span></button>
@@ -46,14 +47,26 @@
                 <button type="button" data-analyst-list="undervalued" aria-pressed="false">Cheap <span class="n" data-list-count="undervalued"></span></button>
               </div>
             </div>
-            <p>What sell-side analysts say about every company on this week’s Research lists: Hot tape, Growth and Cheap, with the Shortlist marked. Yahoo counts and price targets, one retrieval for every name. Opinion, not a forecast and not a Temper Lab rank.</p>
+            <p class="page-lead">Sell-side ratings, 30-day EPS revisions, and targets for this week’s lists. Opinion, not a Temper Lab rank.</p>
           </div>
           <div class="snapshot-status">
             <span id="week-chip" class="week" role="status">Loading…</span>
-            <small id="analyst-dates" data-note></small>
-            <small id="analyst-coverage" data-note></small>
           </div>
         </section>
+        <div id="ar-info-popover" class="info-popover" popover="auto">
+          <div class="info-popover-head">
+            <h2>About analyst ratings</h2>
+            <button id="ar-info-close" class="info-popover-close" type="button" commandfor="ar-info-popover" command="hide-popover" aria-label="Close">✕</button>
+          </div>
+          <ul class="info-popover-list">
+            <li><strong>Who is here:</strong> Every company on this week’s Hot tape, Growth, or Cheap lists (Shortlist marked), ordered by list rank.</li>
+            <li><strong>Buy share &amp; EPS 30d:</strong> Yahoo Strong Buy + Buy share (3+ ratings shown by default) and 30-day current-year EPS revisions.</li>
+            <li><strong>Targets:</strong> Implied upside uses the frozen Friday close against Yahoo’s median target; targets often lag price moves.</li>
+          </ul>
+          <div class="info-popover-foot">
+            <p class="info-popover-meta"><span id="analyst-dates"></span> · <span id="analyst-coverage"></span></p>
+          </div>
+        </div>
 
         <!-- WALL STREET VS PRICE DIVERGENCE STAGE -->
         <section class="ar-stage" aria-label="EPS revisions versus implied upside">
@@ -170,6 +183,6 @@
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./sectors.js?v=110a6e79c5f8"></script>
     <script src="./analyst-ratings.js?v=75d13c20e6bc"></script>
-    <script src="./navigation.js?v=012ff462baf6"></script>
+    <script src="./navigation.js?v=45a0c9056d9e"></script>
   </body>
 </html>

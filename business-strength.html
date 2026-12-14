@@ -6,9 +6,9 @@
     <meta name="description" content="Monthly ranking of US companies by operating profit to assets within their industry, checked for profit history, stability, cash, FCF, debt and sales." />
     <title>Temper Lab — Business strength</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./business-strength.css?v=c458a5ab1a00" />
-    <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
+    <link rel="stylesheet" href="./desk.css?v=c6a5646341f4" />
+    <link rel="stylesheet" href="./business-strength.css?v=475f7ec7e0cc" />
+    <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body>
@@ -35,14 +35,14 @@
       <main id="main-content">
         <section class="heading bs-heading">
           <div>
-            <div class="eyebrow" data-note>MONTHLY · RESEARCH PROFILE</div>
+            <div class="eyebrow bs-eyebrow">MONTHLY · RESEARCH PROFILE</div>
             <div class="bs-title-row">
               <h1>Business strength</h1>
               <button id="bs-info-btn" class="bs-info-btn" type="button" commandfor="bs-info-popover" command="toggle-popover" aria-label="Where these checks come from"><span aria-hidden="true">i</span></button>
             </div>
-            <p id="bs-lead">Every eligible company, ranked by operating profit per dollar of assets within its industry. Three checks show whether profit, cash and sales have held up. A profile to read, not a forecast.</p>
+            <p id="bs-lead" class="page-lead">Operating profit per dollar of assets within each industry, plus three filing checks. Profile, not a forecast.</p>
           </div>
-          <div class="snapshot-status"><span class="week" id="bs-week">Loading…</span><small id="bs-next" data-note></small></div>
+          <div class="snapshot-status"><span class="week" id="bs-week">Loading…</span></div>
         </section>
         <div id="bs-info-popover" class="bs-info-popover" popover="auto">
           <div class="bs-info-head">
@@ -56,22 +56,20 @@
           <section id="bs-evidence-v2" class="bs-evidence" aria-label="Where these checks come from" hidden>
             <p>Each check comes from long-standing business-quality rules adapted to SEC filings: <strong>Graham</strong> (never lose money, low debt, steady sales), <strong>Buffett</strong> (steady profit that pays for itself), and <strong>Smith</strong> (high returns turned into cash). The page describes filed results; it does not predict share prices or future profit. Moat, management quality, and resistance to new technology cannot be read from filings, and price is left to the Cheap list.</p>
           </section>
+          <p id="bs-next" class="bs-info-schedule"></p>
         </div>
         <p id="bs-status" class="bs-status" role="status">Loading business strength…</p>
         <div id="bs-content" hidden>
-          <section class="bs-summary" aria-label="This month's list">
-            <div class="bs-stat"><strong id="bs-ranked">—</strong><span>companies ranked</span></div>
-            <div class="bs-stat"><strong id="bs-industries">—</strong><span id="bs-industries-label">industries</span></div>
-            <div class="bs-stat bs-stat-pass"><strong id="bs-allpass">—</strong><span id="bs-allpass-label">pass all three checks</span></div>
-          </section>
-
           <section class="surface bs-board" aria-labelledby="bs-board-title">
             <div class="bs-board-head">
               <h2 id="bs-board-title">Ranking within each industry</h2>
               <div class="bs-controls">
-                <label class="bs-field"><span id="bs-industry-field-label">Industry</span> <select id="bs-industry"></select></label>
-                <label class="bs-check"><input id="bs-pass" type="checkbox" /> <span id="bs-pass-label">Passes all three</span></label>
-                <label class="bs-field">Find <input id="bs-query" type="search" placeholder="Ticker or name" autocomplete="off" spellcheck="false" /></label>
+                <div class="mob-filter-body">
+                  <label class="bs-field"><span id="bs-industry-field-label">Industry</span> <select id="bs-industry"></select></label>
+                  <label class="bs-check"><input id="bs-pass" type="checkbox" /> <span id="bs-pass-label">Passes all three</span> <span id="bs-allpass" class="bs-pass-count"></span></label>
+                </div>
+                <label class="bs-field bs-find-field">Find <input id="bs-query" type="search" placeholder="Ticker or name" autocomplete="off" spellcheck="false" /></label>
+                <button type="button" class="mob-filter-btn" data-filter-toggle aria-expanded="false">Filters <span class="mob-filter-badge" hidden></span><span class="mob-filter-chev" aria-hidden="true">▾</span></button>
               </div>
             </div>
             <div id="bs-table" class="bs-table-wrap"></div>
@@ -108,15 +106,12 @@
               <li><strong>Flag</strong> means a known condition failed. <strong>Unknown</strong> means evidence is missing and nothing known failed. Only filings dated on or before the freeze are used, and each saved monthly list is never changed.</li>
             </ul>
           </details>
-
-          <p class="bs-fine" data-public-only>Based only on companies’ published reports. It does not predict share prices. Research, not advice.</p>
-          <p class="bs-fine" data-researcher-only>Ranks and checks describe filed results; they do not predict returns. Sales include price changes and acquisitions. Research, not advice.</p>
         </div>
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com" data-umami-event="contact-email">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" data-umami-event="contact-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
     </div>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
-    <script src="./navigation.js?v=012ff462baf6"></script>
-    <script src="./business-strength.js?v=1bb21c48f248"></script>
+    <script src="./navigation.js?v=45a0c9056d9e"></script>
+    <script src="./business-strength.js?v=3060efaa3b11"></script>
   </body>
 </html>

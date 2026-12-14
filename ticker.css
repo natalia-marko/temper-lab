@@ -44,7 +44,7 @@ button.tk-link { font: inherit; cursor: pointer; appearance: none; }
 
 /* Decision tape: two facts, not a score */
 .tk-tape { margin-bottom: 12px; }
-.tk-tape .tk-glance-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tk-tape .tk-glance-in { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 .tk-tape-note { display: block; padding: 8px 16px 12px; color: var(--tk-faint); font-size: 11px; }
 .tk-tape-raised .tk-v, .tk-tape-up .tk-v { color: var(--tk-up); }
 .tk-tape-not_raised .tk-v, .tk-tape-down .tk-v { color: var(--tk-down); }
@@ -316,11 +316,31 @@ button.tk-link { font: inherit; cursor: pointer; appearance: none; }
 @media (max-width: 700px) {
   .tk-lp-grid { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 600px) {
+  .ticker-page .top { min-height: 46px; padding: 7px 12px; }
+  .tk-form input { height: 32px; font-size: 13px; }
+  .tk-form button { height: 32px; padding: 0 12px; font-size: 12px; }
+  #tk-out { margin: 0 10px 18px; }
+  .tk-start { padding: 10px 0; gap: 12px; }
+  .tk-hero { padding: 14px 14px; gap: 8px; }
+  .tk-hero h1 { font-size: 20px; }
+  .tk-hero-sub, .tk-hero-hint { font-size: 11.5px; margin: 0; }
+  .tk-hero-form { gap: 8px; }
+  .tk-hero-form input { height: 34px; font-size: 13px; padding: 0 10px; flex: 1 1 180px; }
+  .tk-hero-form button { height: 34px; padding: 0 14px; font-size: 12.5px; }
+  .tk-title { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0 8px; }
+  .tk-name h1 { font-size: 22px; }
+  .tk-name span { font-size: 13px; }
+  .tk-sub { font-size: 12px; }
+  .tk-chips { gap: 5px; margin: 8px 0 4px; }
+  .tk-chip, .tk-link { padding: 3px 8px; font-size: 11px; border-radius: 6px; }
+  .tk-price { text-align: left; display: flex; align-items: baseline; gap: 8px; }
+  .tk-price b { font-size: 22px; }
+  .tk-price span { font-size: 11px; }
+  .tk-cell { padding: 10px 12px; }
+}
 @media (max-width: 480px) {
   .ticker-page .top .badge { display: none; }
-  #tk-out { margin: 0 16px 24px; }
-  .tk-title { grid-template-columns: minmax(0, 1fr); }
-  .tk-price { text-align: left; }
   .tk-glance-in { grid-template-columns: minmax(0, 1fr); }
   .tk-facts { grid-template-columns: 1fr; }
   .tk-tick { font-size: 17px; }  /* the chart scales to about half size on a phone */

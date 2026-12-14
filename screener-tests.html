@@ -6,9 +6,9 @@
     <meta name="description" content="Forward tracking of the Temper Lab screener rules over 6- and 12-month windows, compared with benchmarks." />
     <title>Temper Lab — Screener tests</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./desk.css?v=096e376fe179" />
-    <link rel="stylesheet" href="./screener-tests.css?v=cdf0b9a341e3" />
-    <link rel="stylesheet" href="./watchlist.css?v=ebefbbe253a8" />
+    <link rel="stylesheet" href="./desk.css?v=c6a5646341f4" />
+    <link rel="stylesheet" href="./screener-tests.css?v=c34ca7aa5fe4" />
+    <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
   <body>
@@ -35,23 +35,31 @@
       <main id="main-content">
         <section class="heading st-heading">
           <div>
-            <div class="eyebrow" data-note>TEST THE LOGIC</div>
-            <h1>Screener tests</h1>
-            <p>Do the screeners’ picks beat QQQ? Compare past backtests in one place, then track live paper batches separately below. Everything here is hypothetical: no real money is invested.</p>
+            <div class="eyebrow">TEST THE LOGIC</div>
+            <div class="st-head-title-row">
+              <h1>Screener tests</h1>
+              <button id="st-info-btn" class="info-btn" type="button" commandfor="st-info-popover" command="toggle-popover" aria-label="How a test works"><span aria-hidden="true">i</span></button>
+            </div>
+            <p class="page-lead">Backtests of each screener’s top 10 against QQQ, plus live paper batches sealed before open. Hypothetical, no real money.</p>
           </div>
-          <div class="snapshot-status"><span class="week" id="st-week">Loading…</span><small data-note>Weekly refresh: Sat 06:00 · Copenhagen<br />Published after the weekly checks pass.</small></div>
+          <div class="snapshot-status"><span class="week" id="st-week">Loading…</span></div>
         </section>
+        <div id="st-info-popover" class="info-popover" popover="auto">
+          <div class="info-popover-head">
+            <h2>How a test works</h2>
+            <button id="st-info-close" class="info-popover-close" type="button" commandfor="st-info-popover" command="hide-popover" aria-label="Close">✕</button>
+          </div>
+          <ol class="info-popover-list">
+            <li><strong>Written down:</strong> The rule, benchmark, and win condition are saved with a date and fingerprint before new data arrives.</li>
+            <li><strong>Recorded:</strong> Each week’s top 10 is sealed before Monday’s open, bought on paper at the next open, and held 6 and 12 months.</li>
+            <li><strong>Judged:</strong> Only finished batches count against QQQ and SPY. A challenger replaces a list only by its written rule.</li>
+          </ol>
+          <div class="info-popover-foot">
+            <p class="info-popover-meta">Weekly refresh: Sat 06:00 · Copenhagen · Published after the weekly checks pass.</p>
+          </div>
+        </div>
         <p id="st-status" class="st-status" role="status">Loading the screener tests…</p>
         <div id="st-content" hidden>
-          <details class="st-disclosure st-steps-wrap" data-note>
-            <summary>How a test works: <strong>1. Written down</strong> → <strong>2. Recorded</strong> → <strong>3. Judged</strong></summary>
-            <section class="st-steps" aria-label="How a test works">
-              <div class="st-step"><h2><span aria-hidden="true">1</span>Written down</h2><p>The rule, what it is compared with and what would count as a win are saved with a date and a fingerprint, before any new data arrives.</p></div>
-              <div class="st-step"><h2><span aria-hidden="true">2</span>Recorded</h2><p>Each week’s top 10 is saved before the market opens, bought on paper at the next open, and held for 6 and 12 months.</p></div>
-              <div class="st-step"><h2><span aria-hidden="true">3</span>Judged</h2><p>Only finished batches count, against QQQ and SPY. A challenger replaces a list only by its written rule, never by a hunch.</p></div>
-            </section>
-          </details>
-
           <!-- MAIN STAGE: SPLIT-SCREEN MATRIX + X-RAY LAB -->
           <div class="st-lab">
             <section class="surface st-card-panel st-left" aria-labelledby="st-backtest-title">
@@ -173,13 +181,13 @@
             </section>
           </div>
 
-          <p class="st-fine">Everything on this page is hypothetical: no real money is invested. Backtests use today’s survivors, so companies delisted since are missing. Forward batches are saved before the paper purchase and never changed. Simulated past results are not a reliable guide to future results. Research, not advice.</p>
+          <p class="st-fine">Hypothetical paper batches (backtests use survivors only); live batches are sealed before open and never altered.</p>
         </div>
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com" data-umami-event="contact-email">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" data-umami-event="contact-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
     </div>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
-    <script src="./navigation.js?v=012ff462baf6"></script>
+    <script src="./navigation.js?v=45a0c9056d9e"></script>
     <script src="./screener-tests.js?v=6f1a7eb141cb"></script>
   </body>
 </html>

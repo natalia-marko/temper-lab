@@ -194,10 +194,22 @@
   .mood-clocks, .mood-controls { justify-content: flex-start; }
 }
 @media (max-width: 620px) {
-  .mm-cards, .mm-row, .mm-strip, #earnings-ahead, .desk-method, .mood-status { margin-left: 14px; margin-right: 14px; }
-  .mood-clocks { white-space: normal; }
-  .desk-panel, .mm-panel, .mm-card { padding: 15px; }
-  .period-buttons button { padding: 8px 12px; }
+  .mm-head { gap: 8px; padding-bottom: 8px; }
+  .mm-head-main { gap: 4px; }
+  .mm-eyebrow { font-size: 9.5px; }
+  .mm-head h1 { font-size: 21px; }
+  #tape-summary { font-size: 11.5px; line-height: 1.38; }
+  .mm-head-side { width: 100%; gap: 7px; }
+  .mood-clocks { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; white-space: nowrap; font-size: 10px; gap: 4px; }
+  .mood-clocks::-webkit-scrollbar { display: none; }
+  .mood-clocks > span { flex: none; padding: 2px 7px; }
+  .mood-controls { gap: 6px 8px; }
+  .mood-controls .page-switch button { padding: 5px 10px; font-size: 11.5px; }
+  .mood-controls .desk-controls { gap: 5px; }
+  .desk-controls > span { font-size: 10.5px; }
+  .mm-cards, .mm-row, .mm-strip, #earnings-ahead, .desk-method, .mood-status { margin-left: 10px; margin-right: 10px; }
+  .desk-panel, .mm-panel, .mm-card { padding: 12px; }
+  .period-buttons button { padding: 5px 9px; font-size: 11px; }
   .distribution-row { grid-template-columns: 99px minmax(0, 1fr); gap: 6px; }
   .distribution-series { grid-template-columns: minmax(0, 1fr) 40px; gap: 6px; }
   .distribution-scale { margin-left: 105px; margin-right: 46px; }
