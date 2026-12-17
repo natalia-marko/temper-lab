@@ -301,7 +301,7 @@
 
   function syncVersionCopy(data) {
     const v2 = isV2(data);
-    const infoTitle = v2 ? "Where these checks come from" : "What the past shows";
+    const infoTitle = v2 ? "What Business strength answers" : "What the past shows";
     const groupCount = data.counts?.industries;
     $("bs-lead").textContent = v2
       ? `Operating profit per dollar of assets within ${groupCount ? `${groupCount} peer groups` : "peer groups"}, plus six filing checks. Profile, not a forecast.`
@@ -326,7 +326,7 @@
     const v2 = isV2(data);
     syncVersionCopy(data);
     $("bs-week").textContent = `List of ${dayYear(data.list.as_of)}`;
-    $("bs-next").textContent = `Built once a month, at the last weekly freeze. Next list: after the last freeze of ${monthName(data.list.next_month)}.`;
+    $("bs-next").textContent = "Built once a month, at the last weekly freeze.";
     $("aside-week").textContent = dayYear(data.as_of);
     $("bs-allpass").textContent = `(${data.counts.all_pass.toLocaleString("en-US")})`;
     const select = $("bs-industry");

@@ -23,6 +23,7 @@
 }
 .bs-info-close:hover, .bs-info-close:focus-visible { background: #eef3ef; color: var(--ink); }
 .bs-evidence p { margin: 0; color: var(--ink); font-size: 13px; line-height: 1.55; }
+.bs-evidence p + p { margin-top: 8px; }
 @supports (position-area: block-end) {
   .bs-info-btn { anchor-name: --bs-info-trigger; }
   .bs-info-popover {
