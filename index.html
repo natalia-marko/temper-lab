@@ -9,7 +9,7 @@
     <link rel="canonical" href="https://temper-lab.com/" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Temper Lab","url":"https://temper-lab.com/"}</script>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./desk.css?v=c6a5646341f4" />
+    <link rel="stylesheet" href="./desk.css?v=c5fd01bf72bf" />
     <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
@@ -67,23 +67,16 @@
           </div>
           <p id="screen-gates" class="screen-gates"></p>
           <p id="column-note" class="info-popover-note" role="status"></p>
-          <div class="info-popover-method">
-            <h3>How this list is ranked</h3>
+          <div class="info-popover-summary">
+            <p><strong>What it answers:</strong> <span id="rl-answers"></span></p>
+            <p><strong>How it ranks:</strong> <span id="rl-ranks"></span></p>
+            <p><strong>What it does not tell you:</strong> <span id="rl-limits"></span></p>
+          </div>
+          <details class="info-popover-tech" data-note>
+            <summary>Exact formula &amp; version</summary>
             <p id="method-copy"></p>
-            <p class="info-popover-muted">Score is a rank in this list, not a probability. <span id="method-version" data-note></span></p>
-          </div>
-          <div class="info-popover-foot">
-            <p class="trust-legend">
-              <span class="trust review">Review</span> check number ·
-              <span class="trust broken">Broken</span> mismatch ·
-              <span class="flag loss">Lossmaking</span> negative profit ·
-              <span class="trend up">Up · 3/3</span> all up, <span class="trend mixed">Mixed</span> split, <span class="trend down">Down · 0/3</span> none up ·
-              <span class="na">n/a</span> hover cell.
-            </p>
-            <p id="heading-copy"></p>
-            <p class="cadence-note">Lists refresh weekly; they're built for a monthly review and 6–12-month holding. <a href="./how-it-works.html">How it works</a></p>
-            <p class="info-popover-meta"><span id="snapshot-built"></span> · Weekly refresh: Sat 06:00 · Copenhagen. Published after the weekly checks pass.</p>
-          </div>
+            <p class="info-popover-muted"><span id="method-version"></span></p>
+          </details>
         </div>
         <section id="screener-panel" class="surface">
           <div class="evidence-filters">
@@ -120,6 +113,18 @@
               <button type="button" id="next" aria-label="Next page">›</button>
             </div>
           </div>
+          <div class="screener-notes">
+            <p class="trust-legend">
+              <span class="trust review">Review</span> check number ·
+              <span class="trust broken">Broken</span> mismatch ·
+              <span class="flag loss">Lossmaking</span> negative profit ·
+              <span class="trend up">Up · 3/3</span> all up, <span class="trend mixed">Mixed</span> split, <span class="trend down">Down · 0/3</span> none up ·
+              <span class="na">n/a</span> hover cell.
+            </p>
+            <p id="heading-copy"></p>
+            <p class="cadence-note">Lists refresh weekly; they're built for a monthly review and 6–12-month holding. <a href="./how-it-works.html">How it works</a></p>
+            <p class="screener-meta"><span id="snapshot-built"></span> · Weekly refresh: Sat 06:00 · Copenhagen. Published after the weekly checks pass.</p>
+          </div>
         </section>
         <footer id="site-author" class="site-credit"><div class="site-credit-copy"><span>© 2026 <strong>Natalia Marko</strong> · Temper Lab</span><span class="site-credit-note">Research only, not investment advice.</span></div><nav aria-label="Author contact"><a href="mailto:natalia.marko.ds@gmail.com" data-umami-event="contact-email">Email</a><a href="https://www.linkedin.com/in/nataliamarko2025" data-umami-event="contact-linkedin" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a></nav></footer>
       </main>
@@ -136,7 +141,7 @@
     </dialog>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./sectors.js?v=110a6e79c5f8"></script>
-    <script src="./desk.js?v=deea1cca80e8"></script>
+    <script src="./desk.js?v=f87711e098a0"></script>
     <script src="./navigation.js?v=45a0c9056d9e"></script>
   </body>
 </html>

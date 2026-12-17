@@ -1307,6 +1307,29 @@ function shownRows() {
   return limitedToTop() ? all.slice(0, SHORTLIST_TOP) : all;
 }
 
+const LIST_INFO = {
+  composite: {
+    answers: "Which liquid non-financial US companies appear on at least two of the three lists (Growth, Cheap, Hot tape) while generating positive cash flow, positive revenue growth, positive equity, and above-median price strength.",
+    ranks: "Averages each company's market-wide percentile across price strength, profitability, and operating profit / EV. The top 10 holds at most 3 companies per sector; held-back names keep their rank below.",
+    limits: "Whether recent outperformance will continue or whether a cheap valuation is a trap. Score is a rank in this list, not a probability.",
+  },
+  growth: {
+    answers: "Which liquid non-financial US companies are growing quarterly revenue at least 20% year over year (off a $50M+ prior-year base) and are already profitable.",
+    ranks: "Averages each qualifying company's profitability percentile across up to five measures (ROE, ROA, operating income/assets, cash flow/assets, and gross profit/assets). Revenue growth is the entry gate, not the score.",
+    limits: "Whether the stock is reasonably priced or whether rapid growth will last.",
+  },
+  undervalued: {
+    answers: "Which liquid non-financial US companies (top 10%, up to 150 names) generate the highest trailing operating profit relative to enterprise value (market cap plus interest-bearing debt minus cash), with positive operating cash flow and verified balance sheets.",
+    ranks: "Ranked directly by operating income divided by enterprise value (OI / EV). Financials, insurers, and REITs are excluded because debt works differently there.",
+    limits: "Whether a cheap business is growing, turning around, or facing structural decline.",
+  },
+  strength: {
+    answers: "Which liquid US stocks have the strongest recent price performance (top 10%, up to 150 names).",
+    ranks: "Blends 60% 3-month (63-session) return and 40% 1-year (252-session) return.",
+    limits: "Anything about business quality, profitability, or valuation — loss-making companies are expected on a price list.",
+  },
+};
+
 function listNote() {
   if (state.screen === "composite") {
     return "Forward test: each week's top 10 is recorded and checked against QQQ after 6 and 12 months.";
@@ -1323,6 +1346,10 @@ function render() {
     const label = SCREENS.find(([key]) => key === state.screen)?.[1] || "this list";
     infoTitle.textContent = `About ${label}`;
   }
+  const summary = LIST_INFO[state.screen] || LIST_INFO.composite;
+  if ($("rl-answers")) $("rl-answers").textContent = summary.answers;
+  if ($("rl-ranks")) $("rl-ranks").textContent = summary.ranks;
+  if ($("rl-limits")) $("rl-limits").textContent = summary.limits;
   $("method-copy").textContent = setup.method || "Method not recorded in this snapshot.";
   $("method-version").textContent = `Method version: ${setup.version || "not recorded"}`;
   $("caption").textContent = state.desk.captions?.[state.screen] || "";
