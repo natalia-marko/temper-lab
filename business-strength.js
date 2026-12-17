@@ -5,7 +5,9 @@
 (() => {
   const SCHEMA_V1 = "business-strength-1";
   const SCHEMA_V2 = "business-strength-2";
-  const PAGE = 60;
+  const DESKTOP_PAGE = 200;
+  const MOBILE_PAGE = 40;
+  const pageSize = () => (typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches ? MOBILE_PAGE : DESKTOP_PAGE);
   const STATUS = ["Pass", "Flag", "Unknown"];
   const CHECKS_V1 = [["profit", "Profit & stability"], ["cash", "Cash"], ["sales", "Sales"]];
   const CHECKS_V2 = [
@@ -16,7 +18,7 @@
     ["debt", "Low debt"],
     ["sales", "Sales holding up"],
   ];
-  const state = { data: null, industry: "all", passOnly: false, query: "", limit: PAGE, active: null, labels: new Map() };
+  const state = { data: null, industry: "all", passOnly: false, query: "", limit: pageSize(), active: null, labels: new Map() };
   const $ = (id) => document.getElementById(id);
 
   function el(tag, className, text) {
@@ -89,8 +91,8 @@
     return state.labels.get(code) || (isV2(state.data) ? code : `SIC ${code}`);
   }
 
-  function table(heads, rows) {
-    const t = el("table", "bs-table");
+  function table(heads, rows, className = "") {
+    const t = el("table", className ? `bs-table ${className}` : "bs-table");
     const head = el("thead"), tr = el("tr");
     heads.forEach((h) => { const th = el("th", h.className || "", h.label); th.scope = "col"; tr.append(th); });
     head.append(tr);
@@ -100,7 +102,10 @@
     return t;
   }
 
-  function headsFor(data) {
+  function headsFor(data, compactPass = false) {
+    const checkHeads = compactPass
+      ? [{ label: "Checks", className: "bs-check-col" }]
+      : checksFor(data).map(([, label]) => ({ label, className: "bs-check-col" }));
     return [
       { label: "", className: "bs-star" },
       { label: "Ticker" },
@@ -108,11 +113,11 @@
       { label: "Industry", className: "bs-ind" },
       { label: "Rank", className: "bs-num" },
       { label: "Profit / assets", className: "bs-num" },
-      ...checksFor(data).map(([, label]) => ({ label, className: "bs-check-col" })),
+      ...checkHeads,
     ];
   }
 
-  function boardRow(row) {
+  function boardRow(row, compactPass = false) {
     const tr = el("tr", row.symbol === state.active ? "on" : "");
     const star = el("td", "bs-star");
     if (globalThis.TLWatch) star.append(Object.assign(globalThis.TLWatch.button(row.symbol, row.company), { className: "tl-star" }));
@@ -126,14 +131,23 @@
     ticker.append(tickerLink(row));
     const cells = [star, ticker, company, el("td", "bs-ind", industryName(row.industry)),
       el("td", "bs-num", `${row.rank} of ${row.peers}`), el("td", "bs-num", pct(row.profit0))];
-    for (const [key] of checksFor(state.data)) { const td = el("td", "bs-check-cell"); td.append(badge(row[key])); cells.push(td); }
+    const checks = checksFor(state.data);
+    if (compactPass) {
+      const td = el("td", "bs-check-cell");
+      td.append(el("span", "bs-badge bs-pass", `${checks.length}/${checks.length} Pass`));
+      cells.push(td);
+    } else {
+      for (const [key] of checks) { const td = el("td", "bs-check-cell"); td.append(badge(row[key])); cells.push(td); }
+    }
     tr.append(...cells);
     return tr;
   }
 
   function renderBoard() {
     const rows = visibleRows(state.data, state);
+    const step = pageSize();
     const shown = rows.slice(0, state.limit);
+    const compactPass = Boolean(state.passOnly);
     const v2 = isV2(state.data);
     const scope = state.industry === "all" ? (v2 ? "all peer groups" : "all industries") : industryName(state.industry);
     const groupWord = v2 ? "peer group" : "industry";
@@ -144,11 +158,13 @@
     if (!rows.length) {
       $("bs-table").replaceChildren(el("p", "bs-empty", state.passOnly ? `No company here passes ${allWord} checks.` : "No company matches."));
     } else {
-      $("bs-table").replaceChildren(table(headsFor(state.data), shown.map(boardRow)));
+      $("bs-table").replaceChildren(
+        table(headsFor(state.data, compactPass), shown.map((r) => boardRow(r, compactPass)), compactPass ? "bs-compact-pass" : ""),
+      );
     }
     const more = $("bs-more");
-    more.hidden = rows.length <= PAGE;
-    more.textContent = shown.length < rows.length ? `Show ${Math.min(PAGE, rows.length - shown.length)} more of ${rows.length - shown.length}` : "Show fewer";
+    more.hidden = rows.length <= step;
+    more.textContent = shown.length < rows.length ? `Show ${Math.min(step, rows.length - shown.length)} more of ${rows.length - shown.length}` : "Show fewer";
   }
 
   function line(label, value) {
@@ -271,7 +287,7 @@
     const peers = peersOf(state.data, row);
     const peerBox = el("div", "bs-peers");
     peerBox.append(el("h3", "", `Same industry, within 2 percentage points of ${row.symbol}`));
-    peerBox.append(peers.length ? table(headsFor(state.data), peers.map(boardRow)) : el("p", "bs-small", "No other company in this band."));
+    peerBox.append(peers.length ? table(headsFor(state.data, false), peers.map((p) => boardRow(p, false))) : el("p", "bs-small", "No other company in this band."));
     box.replaceChildren(head, checks, peerBox);
     box.hidden = false;
   }
@@ -377,12 +393,13 @@
 
   function wire() {
     wireInfoPopover();
-    $("bs-industry").addEventListener("change", (e) => { state.industry = e.target.value; state.limit = PAGE; renderBoard(); });
-    $("bs-pass").addEventListener("change", (e) => { state.passOnly = e.target.checked; state.limit = PAGE; renderBoard(); });
-    $("bs-query").addEventListener("input", (e) => { state.query = e.target.value; state.limit = PAGE; renderBoard(); });
+    $("bs-industry").addEventListener("change", (e) => { state.industry = e.target.value; state.limit = pageSize(); renderBoard(); });
+    $("bs-pass").addEventListener("change", (e) => { state.passOnly = e.target.checked; state.limit = pageSize(); renderBoard(); });
+    $("bs-query").addEventListener("input", (e) => { state.query = e.target.value; state.limit = pageSize(); renderBoard(); });
     $("bs-more").addEventListener("click", () => {
       const total = visibleRows(state.data, state).length;
-      state.limit = state.limit < total ? state.limit + PAGE : PAGE;
+      const step = pageSize();
+      state.limit = state.limit < total ? state.limit + step : step;
       renderBoard();
     });
     document.addEventListener("click", (e) => {
