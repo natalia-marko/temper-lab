@@ -13,7 +13,7 @@
     <meta property="og:description" content="Monthly ranking of eligible US stocks by operating profit to assets across 19 peer groups, plus six SEC checks on profit, cash flow, debt and sales." />
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./desk.css?v=c5fd01bf72bf" />
-    <link rel="stylesheet" href="./business-strength.css?v=457fa79162f2" />
+    <link rel="stylesheet" href="./business-strength.css?v=6f0b3079f7a6" />
     <link rel="stylesheet" href="./watchlist.css?v=bfe71cf199c4" />
     <script defer src="https://cloud.umami.is/script.js" data-website-id="7e8ced95-35db-4051-ba9e-48405735f5b9" data-domains="temper-lab.com"></script>
   </head>
@@ -46,7 +46,7 @@
               <h1>Business strength</h1>
               <button id="bs-info-btn" class="bs-info-btn" type="button" commandfor="bs-info-popover" command="toggle-popover" aria-label="Where these checks come from"><span aria-hidden="true">i</span></button>
             </div>
-            <p id="bs-lead" class="page-lead">Operating profit per dollar of assets within each industry, plus three filing checks. Profile, not a forecast.</p>
+            <p id="bs-lead" class="page-lead">Which are the strongest operating machines in America?</p>
           </div>
           <div class="snapshot-status"><span class="week" id="bs-week">Loading…</span></div>
         </section>
@@ -68,6 +68,38 @@
         </div>
         <p id="bs-status" class="bs-status" role="status">Loading business strength…</p>
         <div id="bs-content" hidden>
+          <section id="bs-viz" class="bs-viz-row" aria-labelledby="bs-viz-title" hidden>
+            <div class="surface bs-map-card">
+              <div class="bs-viz-head">
+                <div>
+                  <h2 id="bs-viz-title">Standout businesses</h2>
+                  <p id="bs-viz-sub" class="bs-small">Companies passing all six checks — filing records only.</p>
+                </div>
+                <div id="bs-lens-group" class="bs-seg" role="group" aria-label="Highlight lens">
+                  <button id="bs-lens-current" type="button" data-lens="current" aria-pressed="true">Peer leaders</button>
+                  <button id="bs-lens-p1" type="button" data-lens="p1" aria-pressed="false">Top earners</button>
+                  <button id="bs-lens-p3" type="button" data-lens="p3" aria-pressed="false">Compounders</button>
+                </div>
+              </div>
+              <figure class="bs-map-figure">
+                <div id="bs-map-wrap" class="bs-map-wrap">
+                  <div id="bs-map-chart" class="bs-map-chart"></div>
+                  <div id="bs-map-popover" class="bs-map-popover" role="status" aria-live="polite" hidden></div>
+                </div>
+                <figcaption id="bs-map-caption" class="bs-small bs-map-legend"></figcaption>
+              </figure>
+            </div>
+            <div class="surface bs-lens-card">
+              <div class="bs-lens-head">
+                <h2 id="bs-lens-title">Peer leaders · Top 10</h2>
+                <span id="bs-lens-rule" class="bs-pill">Default view</span>
+              </div>
+              <p id="bs-lens-desc" class="bs-small"></p>
+              <div id="bs-lens-list" class="bs-lens-list"></div>
+              <p id="bs-lens-foot" class="bs-small bs-lens-foot"></p>
+            </div>
+          </section>
+
           <section class="surface bs-board" aria-labelledby="bs-board-title">
             <div class="bs-board-head">
               <h2 id="bs-board-title">Ranking within each industry</h2>
@@ -111,6 +143,8 @@
               <li><strong>5. Low debt: Pass</strong> when cash is at least interest-bearing debt (net cash), or operating profit is at least 6× interest expense with net debt no more than 3× operating profit (when debt is reported), or net debt is at most 2× operating profit when interest expense is not reported.</li>
               <li><strong>6. Sales holding up: Pass</strong> when sales were positive at all four annual readings, no year fell more than 10%, and three-year annualized growth was zero or more.</li>
               <li><strong>Left out on purpose.</strong> Gross margin is shown as information rather than a gate (retailers and distributors can be strong with low margins, and many companies do not report it). Moat, management quality, and technology risk cannot be read from filings. Dividends, current ratio, and share price are excluded.</li>
+              <li data-public-only><strong>Standout views.</strong> The map compares three ways of viewing companies passing all six checks: <em>Peer leaders</em> (the default board order), <em>Top earners</em> (highest profitability overall, balanced across peer groups), and <em>Compounders</em> (high profitability paired with steady expansion, balanced across peer groups). Profile only, not a forecast.</li>
+              <li data-researcher-only><strong>Frontier lenses (Current, P1, P3).</strong> Descriptive, 100% price-blind views of companies passing all six checks: <em>Current</em> orders by peer-group rank first, then profit/assets (no group cap); <em>P1</em> takes the top 10 by absolute profit/assets (max 2 per peer group); <em>P3</em> takes the top 10 by equal-weight cross-sectional percentile rank of profit/assets and 3-year sales growth (max 2 per peer group). Profile only, not a return forecast.</li>
               <li><strong>Flag</strong> means a known condition failed. <strong>Unknown</strong> means evidence is missing and nothing known failed. Only filings dated on or before the freeze are used, and each saved monthly list is never changed.</li>
             </ul>
           </details>
@@ -120,6 +154,6 @@
     </div>
     <script src="./watchlist.js?v=5d1b2e0cada9"></script>
     <script src="./navigation.js?v=45a0c9056d9e"></script>
-    <script src="./business-strength.js?v=8e2b616af162"></script>
+    <script src="./business-strength.js?v=03edba5c097b"></script>
   </body>
 </html>

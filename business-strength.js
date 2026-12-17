@@ -18,12 +18,26 @@
     ["debt", "Low debt"],
     ["sales", "Sales holding up"],
   ];
-  const state = { data: null, industry: "all", passOnly: false, query: "", limit: pageSize(), active: null, labels: new Map() };
+  const state = {
+    data: null, industry: "all", passOnly: false, query: "", limit: pageSize(),
+    active: null, lens: "current", hovered: null, lenses: null, labels: new Map(),
+  };
+  const SVG_NS = "http://www.w3.org/2000/svg";
   const $ = (id) => document.getElementById(id);
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+  function svgEl(tag, attrs = {}, text) {
+    const node = typeof document.createElementNS === "function"
+      ? document.createElementNS(SVG_NS, tag)
+      : document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== undefined && v !== null) node.setAttribute(k, String(v));
+    }
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
   }
@@ -75,6 +89,91 @@
     return data.rows
       .filter((p) => p.industry === row.industry && p.symbol !== row.symbol && Math.abs(p.profit0 - row.profit0) <= 0.02 + 1e-12)
       .sort((a, b) => a.rank - b.rank || a.symbol.localeCompare(b.symbol));
+  }
+
+  /* Cross-sectional percentile in [0, 1] strictly within the 6/6 all-pass pool (average rank on ties). */
+  function pctMap(rows, key) {
+    const vals = rows
+      .filter((r) => finite(r[key]))
+      .map((r) => [r[key], r.symbol])
+      .sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+    const n = vals.length;
+    const out = new Map();
+    if (n === 0) return out;
+    if (n === 1) { out.set(vals[0][1], 0.5); return out; }
+    for (let i = 0; i < n;) {
+      let j = i;
+      while (j < n && vals[j][0] === vals[i][0]) j += 1;
+      const avg = (i + j - 1) / 2 / (n - 1);
+      for (let k = i; k < j; k += 1) out.set(vals[k][1], avg);
+      i = j;
+    }
+    return out;
+  }
+
+  /* Deterministic top-k selector with optional max per economic peer group (100% price-blind). */
+  function pickTopK(rows, scoreFn, k = 10, peerCap = 2) {
+    const scored = [];
+    for (const r of rows) {
+      const score = scoreFn(r);
+      if (finite(score)) scored.push({ row: r, score });
+    }
+    scored.sort((a, b) => b.score - a.score || a.row.symbol.localeCompare(b.row.symbol));
+    const out = [];
+    const counts = new Map();
+    for (const item of scored) {
+      const grp = item.row.industry;
+      const used = counts.get(grp) || 0;
+      if (peerCap && used >= peerCap) continue;
+      out.push(item);
+      counts.set(grp, used + 1);
+      if (out.length >= k) break;
+    }
+    return out;
+  }
+
+  function medianOf(nums) {
+    const sorted = nums.filter(finite).sort((a, b) => a - b);
+    const n = sorted.length;
+    if (!n) return NaN;
+    const mid = Math.floor(n / 2);
+    return n % 2 ? sorted[mid] : 0.5 * (sorted[mid - 1] + sorted[mid]);
+  }
+
+  /* Compute the three 100% price-blind lenses over the all-pass pool:
+     - current: default board order (peer rank asc, profit0 desc, no cap)
+     - p1: Pure Profit / Assets (absolute profit0, max 2 per peer group)
+     - p3: Compounding Machine (50% Pct(profit0) + 50% Pct(3Y sales), max 2 per peer group) */
+  function computeLenses(data) {
+    const pool = (data?.rows || []).filter((r) => r.all_pass && finite(r.profit0));
+    const currentRows = [...pool]
+      .sort((a, b) => a.rank - b.rank || b.profit0 - a.profit0 || a.symbol.localeCompare(b.symbol))
+      .slice(0, 10)
+      .map((row) => ({ row, score: row.profit0 }));
+    const p1Rows = pickTopK(pool, (r) => r.profit0, 10, 2);
+    const pp = pctMap(pool, "profit0");
+    const ps = pctMap(pool, "sales_trend");
+    const p3Scores = new Map();
+    for (const r of pool) {
+      if (pp.has(r.symbol) && ps.has(r.symbol)) {
+        p3Scores.set(r.symbol, 0.5 * (pp.get(r.symbol) + ps.get(r.symbol)));
+      }
+    }
+    const p3Rows = pickTopK(pool, (r) => (p3Scores.has(r.symbol) ? p3Scores.get(r.symbol) : NaN), 10, 2);
+    const plotPool = pool.filter((r) => finite(r.sales_trend));
+    return {
+      pool,
+      plotPool,
+      lists: { current: currentRows, p1: p1Rows, p3: p3Rows },
+      sets: {
+        current: new Set(currentRows.map((x) => x.row.symbol)),
+        p1: new Set(p1Rows.map((x) => x.row.symbol)),
+        p3: new Set(p3Rows.map((x) => x.row.symbol)),
+      },
+      p3Scores,
+      medProfit: medianOf(plotPool.map((r) => r.profit0)),
+      medSales: medianOf(plotPool.map((r) => r.sales_trend)),
+    };
   }
 
   function badge(status) {
@@ -292,8 +391,572 @@
     box.hidden = false;
   }
 
+  const isResearcher = () => (
+    document.documentElement?.dataset?.siteMode === "0"
+    || document.body?.dataset?.siteMode === "0"
+  );
+
+  const LENS_META_PUBLIC = {
+    current: {
+      btn: "Peer leaders",
+      short: "Peer leaders",
+      title: "Peer leaders · Top 10",
+      rule: "Default view",
+      desc: "Top 10 in the default board order — #1 earners from each peer group first.",
+    },
+    p1: {
+      btn: "Top earners",
+      short: "Top earners",
+      title: "Top earners · Top 10",
+      rule: "Balanced by sector",
+      desc: "Highest profitability across all passing companies, capped across peer groups.",
+    },
+    p3: {
+      btn: "Compounders",
+      short: "Compounders",
+      title: "Compounders · Top 10",
+      rule: "Balanced by sector",
+      desc: "Strong profitability paired with steady business expansion, capped across peer groups.",
+    },
+  };
+
+  const LENS_META_RESEARCHER = {
+    current: {
+      btn: "Current",
+      short: "Current",
+      title: "Current · Top 10 all-pass",
+      rule: "Peer #1s first",
+      desc: "Default board order among 6/6 passers: peer-group rank first, then profit/assets (no group cap).",
+    },
+    p1: {
+      btn: "P1 · Profit/Assets",
+      short: "P1",
+      title: "P1 · Pure Profit / Assets",
+      rule: "Max 2 / peer group",
+      desc: "Top 10 by absolute operating profit / assets across all 6/6 passers. 100% price-blind.",
+    },
+    p3: {
+      btn: "P3 · Compounding",
+      short: "P3",
+      title: "P3 · Compounding Machine",
+      rule: "Max 2 / peer group",
+      desc: "Top 10 by 50% profit/assets percentile + 50% 3Y sales CAGR percentile inside 6/6 passers. 100% price-blind.",
+    },
+  };
+
+  const lensMeta = () => (isResearcher() ? LENS_META_RESEARCHER : LENS_META_PUBLIC);
+
+  function signedPct(x, digits = 1) {
+    if (!finite(x)) return "—";
+    const v = 100 * x;
+    return `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(digits)}%`;
+  }
+
+  function lensTagsFor(symbol, sets, excludeLens = null, researcher = isResearcher()) {
+    const in1 = sets.p1.has(symbol);
+    const in3 = sets.p3.has(symbol);
+    const inC = sets.current.has(symbol);
+    const t = researcher
+      ? { both: "P1·P3", bothLong: "P1 & P3", p1: "P1", p3: "P3", cur: "Cur", curLong: "Current" }
+      : { both: "Both", bothLong: "Top earner & compounder", p1: "Earner", p3: "Comp.", cur: "Leader", curLong: "Peer leader" };
+    const tags = [];
+    if (excludeLens === "current") {
+      if (in1 && in3) tags.push(["bs-tag bs-tag-both", t.both]);
+      else if (in1) tags.push(["bs-tag bs-tag-p1", t.p1]);
+      else if (in3) tags.push(["bs-tag bs-tag-p3", t.p3]);
+    } else if (excludeLens === "p1") {
+      if (in3) tags.push(["bs-tag bs-tag-p3", t.p3]);
+      if (inC) tags.push(["bs-tag bs-tag-cur", t.cur]);
+    } else if (excludeLens === "p3") {
+      if (in1) tags.push(["bs-tag bs-tag-p1", t.p1]);
+      if (inC) tags.push(["bs-tag bs-tag-cur", t.cur]);
+    } else {
+      if (inC) tags.push(["bs-tag bs-tag-cur", t.curLong]);
+      if (in1 && in3) tags.push(["bs-tag bs-tag-both", t.bothLong]);
+      else if (in1) tags.push(["bs-tag bs-tag-p1", researcher ? "P1" : "Top earner"]);
+      else if (in3) tags.push(["bs-tag bs-tag-p3", researcher ? "P3" : "Compounder"]);
+    }
+    return tags;
+  }
+
+  function hideMapPopover() {
+    const pop = $("bs-map-popover");
+    if (pop) pop.hidden = true;
+  }
+
+  function showMapPopover(row, cx, cy, W, H) {
+    const pop = $("bs-map-popover");
+    if (!pop || !state.lenses) return;
+    const researcher = isResearcher();
+    const top = el("div", "bs-pop-top");
+    top.append(el("span", "bs-pop-sym", row.symbol));
+    const tags = lensTagsFor(row.symbol, state.lenses.sets, null, researcher);
+    if (tags.length) {
+      const wrap = el("span", "bs-pop-tags");
+      for (const [cls, label] of tags) wrap.append(el("span", cls, label));
+      top.append(wrap);
+    }
+    const co = el("div", "bs-pop-co", `${row.company || row.symbol} · ${industryName(row.industry)} (#${row.rank}/${row.peers})`);
+    const grid = el("div", "bs-pop-grid");
+    const metric = (lbl, val) => {
+      const cell = el("div");
+      cell.append(el("span", "", lbl), el("strong", "", val));
+      return cell;
+    };
+    if (researcher) {
+      const p3s = state.lenses.p3Scores.get(row.symbol);
+      grid.append(
+        metric("Profit / assets", pct(row.profit0, 1)),
+        metric("3Y sales CAGR", signedPct(row.sales_trend, 1)),
+        metric("P3 score", finite(p3s) ? `${(p3s * 100).toFixed(0)} / 100` : "—"),
+        metric("Cash / profit", finite(row.conversion) ? `${row.conversion.toFixed(2)}×` : "—"),
+      );
+    } else {
+      grid.append(
+        metric("Profit / assets", pct(row.profit0, 1)),
+        metric("Filing checks", "6 / 6 Pass"),
+      );
+    }
+    const hint = el("p", "bs-pop-hint", "Click to inspect filing checks below");
+    pop.replaceChildren(top, co, grid, hint);
+    const xPct = (cx / W) * 100;
+    const yPct = (cy / H) * 100;
+    const flipX = cx > W * 0.6;
+    const flipY = cy > H * 0.62;
+    if (pop.style) {
+      pop.style.left = `${xPct.toFixed(2)}%`;
+      pop.style.top = `${yPct.toFixed(2)}%`;
+      pop.style.transform = `translate(${flipX ? "calc(-100% - 12px)" : "12px"}, ${flipY ? "calc(-100% - 10px)" : "-10px"})`;
+    }
+    pop.hidden = false;
+  }
+
+  function p3FrontierPath(plotPool, cutoff, sx, sy) {
+    if (!finite(cutoff) || plotPool.length < 4) return "";
+    const pSorted = plotPool.map((r) => r.profit0).filter(finite).sort((a, b) => a - b);
+    const sSorted = plotPool.map((r) => r.sales_trend).filter(finite).sort((a, b) => a - b);
+    const np = pSorted.length;
+    const ns = sSorted.length;
+    if (np < 2 || ns < 2) return "";
+    const quant = (arr, q) => {
+      const pos = Math.max(0, Math.min(1, q)) * (arr.length - 1);
+      const lo = Math.floor(pos);
+      const hi = Math.min(arr.length - 1, Math.ceil(pos));
+      return arr[lo] + (arr[hi] - arr[lo]) * (pos - lo);
+    };
+    const pts = [];
+    const steps = 28;
+    const qMin = Math.max(0, 2 * cutoff - 1);
+    const qMax = Math.min(1, 2 * cutoff);
+    for (let i = 0; i <= steps; i += 1) {
+      const qp = qMin + (qMax - qMin) * (i / steps);
+      const qs = 2 * cutoff - qp;
+      if (qs < 0 || qs > 1) continue;
+      pts.push(`${sx(quant(pSorted, qp) * 100).toFixed(1)},${sy(quant(sSorted, qs) * 100).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }
+
+  function renderFrontierMap() {
+    const chartBox = $("bs-map-chart");
+    const caption = $("bs-map-caption");
+    if (!chartBox || !caption || !state.lenses) return;
+    const { plotPool, lists, sets, medProfit, medSales } = state.lenses;
+    const lens = state.lens;
+    const researcher = isResearcher();
+    const W = 680;
+    const H = 336;
+    const ML = researcher ? 46 : 26;
+    const MR = 16;
+    const MT = 16;
+    const MB = researcher ? 36 : 30;
+    const PW = W - ML - MR;
+    const PH = H - MT - MB;
+
+    const maxP = Math.max(0.5, ...plotPool.map((r) => r.profit0));
+    const minS = Math.min(0, ...plotPool.map((r) => r.sales_trend));
+    const maxS = Math.max(0.36, ...plotPool.map((r) => r.sales_trend));
+    const xMin = 0;
+    const xMax = Math.ceil((maxP * 100) / 10) * 10;
+    const yMin = Math.floor((minS * 100) / 5) * 5;
+    const yMax = Math.ceil((maxS * 100) / 5) * 5 + 2;
+    const sx = (v) => ML + ((v - xMin) / (xMax - xMin)) * PW;
+    const sy = (v) => MT + PH - ((v - yMin) / (yMax - yMin)) * PH;
+
+    const svg = svgEl("svg", {
+      viewBox: `0 0 ${W} ${H}`,
+      role: "img",
+      "aria-label": researcher
+        ? `All-pass frontier scatter plot comparing operating profit per dollar of assets against 3-year sales growth across ${plotPool.length} companies passing all six checks, highlighting Current, P1, and P3 top 10.`
+        : `Standout businesses map across ${plotPool.length} companies passing all six filing checks, comparing Peer leaders, Top earners, and Compounders.`,
+    });
+    svg.append(svgEl("title", {}, researcher
+      ? "Operating profit / assets vs. 3-year sales growth across 6/6 all-pass companies"
+      : "Standout businesses passing all six filing checks"));
+
+    // Gridlines & ticks
+    for (let xv = xMin; xv <= xMax; xv += 10) {
+      const px = sx(xv);
+      svg.append(svgEl("line", { x1: px.toFixed(1), y1: MT, x2: px.toFixed(1), y2: MT + PH, class: xv === xMin ? "bs-map-axis" : "bs-map-grid" }));
+      if (researcher) {
+        svg.append(svgEl("text", { x: px.toFixed(1), y: MT + PH + 14, "text-anchor": "middle", class: "bs-map-tick" }, `${xv}%`));
+      }
+    }
+    const yStep = yMax - yMin > 45 ? 10 : 5;
+    for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax; yv += yStep) {
+      const py = sy(yv);
+      svg.append(svgEl("line", { x1: ML, y1: py.toFixed(1), x2: ML + PW, y2: py.toFixed(1), class: yv === 0 ? "bs-map-axis" : "bs-map-grid" }));
+      if (researcher && (yv % 10 === 0 || yStep === 10)) {
+        svg.append(svgEl("text", { x: ML - 7, y: (py + 3.5).toFixed(1), "text-anchor": "end", class: "bs-map-tick" }, `${yv}%`));
+      }
+    }
+
+    // Pool median crosshairs (labeled with exact numbers in researcher mode only)
+    if (finite(medProfit)) {
+      const mx = sx(medProfit * 100);
+      svg.append(svgEl("line", { x1: mx.toFixed(1), y1: MT, x2: mx.toFixed(1), y2: MT + PH, class: "bs-map-med" }));
+      if (researcher) svg.append(svgEl("text", { x: (mx + 5).toFixed(1), y: MT + 11, class: "bs-map-med-lbl" }, `Med ${(medProfit * 100).toFixed(1)}%`));
+    }
+    if (finite(medSales)) {
+      const my = sy(medSales * 100);
+      svg.append(svgEl("line", { x1: ML, y1: my.toFixed(1), x2: ML + PW, y2: my.toFixed(1), class: "bs-map-med" }));
+      if (researcher) svg.append(svgEl("text", { x: ML + PW - 4, y: (my - 4).toFixed(1), "text-anchor": "end", class: "bs-map-med-lbl" }, `Med ${(medSales * 100).toFixed(1)}%`));
+    }
+
+    // Subtle corner labels
+    svg.append(svgEl("text", { x: ML + PW - 4, y: MT + 11, "text-anchor": "end", class: "bs-map-corner" }, researcher ? "High profit + fast sales" : "Strongest profile"));
+    svg.append(svgEl("text", { x: ML + PW - 4, y: MT + PH - 6, "text-anchor": "end", class: "bs-map-corner" }, researcher ? "High profit, steady sales" : "Steady high earners"));
+
+    // Lens-specific technical guides (researcher mode only)
+    if (researcher && lens === "p1" && lists.p1.length) {
+      const floor = lists.p1[lists.p1.length - 1].score;
+      const fx = sx(floor * 100);
+      svg.append(svgEl("line", { x1: fx.toFixed(1), y1: MT, x2: fx.toFixed(1), y2: MT + PH, class: "bs-map-cut" }));
+      svg.append(svgEl("text", { x: (fx + 5).toFixed(1), y: MT + 11, class: "bs-map-med-lbl" }, `P1 #10 (${(floor * 100).toFixed(1)}%)`));
+    } else if (researcher && lens === "p3" && lists.p3.length) {
+      const cutoff = lists.p3[lists.p3.length - 1].score;
+      const pts = p3FrontierPath(plotPool, cutoff, sx, sy);
+      if (pts) svg.append(svgEl("polyline", { fill: "none", points: pts, class: "bs-map-diag" }));
+    }
+
+    // Partition background vs highlighted dots
+    const bg = [];
+    const fg = [];
+    for (const r of plotPool) {
+      const s = r.symbol;
+      const inC = sets.current.has(s);
+      const in1 = sets.p1.has(s);
+      const in3 = sets.p3.has(s);
+      if (inC || in1 || in3) fg.push({ r, inC, in1, in3 });
+      else bg.push(r);
+    }
+
+    const bindDotEvents = (g, r, cx, cy) => {
+      g.addEventListener("mouseenter", () => { state.hovered = r.symbol; showMapPopover(r, cx, cy, W, H); syncRowHover(r.symbol); });
+      g.addEventListener("mouseleave", () => { state.hovered = null; hideMapPopover(); syncRowHover(null); });
+      g.addEventListener("focus", () => { state.hovered = r.symbol; showMapPopover(r, cx, cy, W, H); syncRowHover(r.symbol); });
+      g.addEventListener("blur", () => { state.hovered = null; hideMapPopover(); syncRowHover(null); });
+      g.addEventListener("click", () => { choose(r.symbol, true); });
+      g.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") choose(r.symbol, true);
+        if (e.key === " ") e.preventDefault();
+        if (e.key === "Escape") hideMapPopover();
+      });
+      g.addEventListener("keyup", (e) => {
+        if (e.key === " ") choose(r.symbol, true);
+      });
+    };
+
+    // 1) Background 6/6 passers
+    for (const r of bg) {
+      const cx = sx(r.profit0 * 100);
+      const cy = sy(r.sales_trend * 100);
+      const inInd = state.industry !== "all" && r.industry === state.industry;
+      const g = svgEl("g", {
+        class: `bs-map-dot-grp ${inInd ? "is-hot" : (lens === "current" ? "is-soft" : "is-dim")}`,
+        "data-symbol": r.symbol,
+      });
+      g.append(svgEl("circle", {
+        cx: cx.toFixed(1), cy: cy.toFixed(1), r: inInd ? "4.3" : "3.2",
+        fill: inInd ? "#4a735c" : "#a9b7ae",
+        stroke: inInd ? "#fff" : "none",
+        "stroke-width": inInd ? "1" : "0",
+      }));
+      if (r.symbol === state.active) {
+        g.append(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "8.5", class: "bs-map-active-ring" }));
+      }
+      bindDotEvents(g, r, cx, cy);
+      svg.append(g);
+    }
+
+    // 2) Highlighted dots (Current / P1 / P3)
+    const activeSet = sets[lens];
+    const dotCoords = [];
+    for (const item of fg) {
+      const { r, inC, in1, in3 } = item;
+      const cx = sx(r.profit0 * 100);
+      const cy = sy(r.sales_trend * 100);
+      const inFocus = lens === "current" ? true : activeSet.has(r.symbol);
+      const isActive = r.symbol === state.active;
+      const g = svgEl("g", {
+        class: `bs-map-dot-grp ${inFocus ? "is-hot" : "is-dim"}`,
+        tabindex: "0",
+        role: "button",
+        "data-symbol": r.symbol,
+        "aria-label": researcher
+          ? `${r.symbol}, ${industryName(r.industry)}, profit to assets ${pct(r.profit0, 1)}, 3-year sales ${signedPct(r.sales_trend, 1)}`
+          : `${r.symbol}, ${industryName(r.industry)}, rank ${r.rank} of ${r.peers}, profit to assets ${pct(r.profit0, 1)}`,
+      });
+      // Outer ring for active lens members (Current ring in default mode, P1/P3 ring in their modes)
+      if ((lens === "current" && inC) || (lens === "p1" && in1) || (lens === "p3" && in3)) {
+        g.append(svgEl("circle", {
+          cx: cx.toFixed(1), cy: cy.toFixed(1), r: "8.5",
+          class: "bs-map-ring",
+          stroke: lens === "p1" ? "#2d5f8b" : (lens === "p3" ? "#a86c28" : "#27332e"),
+        }));
+      }
+      // Distinct shape + color for P1 & P3 membership
+      if (in1 && in3) {
+        g.append(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "5.7", fill: "#1e6547", stroke: "#fff", "stroke-width": "1.4" }));
+      } else if (in1) {
+        const d = 6.2;
+        const pts = `${cx.toFixed(1)},${(cy - d).toFixed(1)} ${(cx + d).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + d).toFixed(1)} ${(cx - d).toFixed(1)},${cy.toFixed(1)}`;
+        g.append(svgEl("polygon", { points: pts, fill: "#2d5f8b", stroke: "#fff", "stroke-width": "1.3" }));
+      } else if (in3) {
+        const s = 9.6;
+        g.append(svgEl("rect", { x: (cx - s / 2).toFixed(1), y: (cy - s / 2).toFixed(1), width: s, height: s, rx: "2", fill: "#a86c28", stroke: "#fff", "stroke-width": "1.3" }));
+      } else {
+        // Current-only peer #1
+        g.append(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "4.8", fill: "#eef2ef", stroke: "#27332e", "stroke-width": "1.8" }));
+      }
+      if (isActive) {
+        g.append(svgEl("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "11.2", class: "bs-map-active-ring" }));
+      }
+      bindDotEvents(g, r, cx, cy);
+      svg.append(g);
+      dotCoords.push({ ...item, cx, cy, inFocus });
+    }
+
+    // 3) Smart non-overlapping ticker labels
+    const toLabel = dotCoords
+      .filter((d) => (lens === "current" ? true : activeSet.has(d.r.symbol)))
+      .sort((a, b) => Number(activeSet.has(b.r.symbol)) - Number(activeSet.has(a.r.symbol)) || b.r.profit0 - a.r.profit0);
+    const placedBoxes = [];
+    const candidates = [
+      [10, 3.5, "start"], [-10, 3.5, "end"], [0, -11, "middle"], [0, 16, "middle"],
+      [10, -9, "start"], [-10, -9, "end"], [10, 14, "start"], [-10, 14, "end"],
+      [16, -14, "start"], [-16, -14, "end"], [16, 18, "start"], [-16, 18, "end"],
+    ];
+    for (const d of toLabel) {
+      const w = d.r.symbol.length * 6.4 + 4;
+      const h = 11;
+      let chosen = null;
+      for (const [dx, dy, anchor] of candidates) {
+        const lx = d.cx + dx;
+        const ly = d.cy + dy;
+        const x0 = anchor === "start" ? lx : (anchor === "end" ? lx - w : lx - w / 2);
+        const y0 = ly - h + 2;
+        if (x0 < ML + 2 || x0 + w > ML + PW - 2 || y0 < MT + 2 || y0 + h > MT + PH - 2) continue;
+        const hitBox = placedBoxes.some((b) => !(x0 + w + 2 < b.x0 || x0 > b.x0 + b.w + 2 || y0 + h + 1 < b.y0 || y0 > b.y0 + b.h + 1));
+        const hitDot = dotCoords.some((o) => o.r.symbol !== d.r.symbol && o.cx > x0 - 5 && o.cx < x0 + w + 5 && o.cy > y0 - 5 && o.cy < y0 + h + 5);
+        if (!hitBox && !hitDot) {
+          chosen = { lx, ly, anchor, x0, y0, w, h, dist: Math.hypot(dx, dy) };
+          break;
+        }
+      }
+      if (!chosen) {
+        const flip = d.cx > ML + PW - 55;
+        const lx = d.cx + (flip ? -10 : 10);
+        const ly = Math.max(MT + 12, Math.min(MT + PH - 4, d.cy + 3.5));
+        const anchor = flip ? "end" : "start";
+        const x0 = anchor === "start" ? lx : lx - w;
+        chosen = { lx, ly, anchor, x0, y0: ly - h + 2, w, h, dist: 10 };
+      }
+      placedBoxes.push(chosen);
+      if (chosen.dist > 14) {
+        svg.append(svgEl("line", { x1: d.cx.toFixed(1), y1: d.cy.toFixed(1), x2: chosen.lx.toFixed(1), y2: (chosen.ly - 3).toFixed(1), class: "bs-map-leader" }));
+      }
+      const lblCls = d.in1 && d.in3 ? "lbl-both" : (d.in1 ? "lbl-p1" : (d.in3 ? "lbl-p3" : "lbl-cur"));
+      svg.append(svgEl("text", {
+        x: chosen.lx.toFixed(1), y: chosen.ly.toFixed(1), "text-anchor": chosen.anchor,
+        class: `bs-map-lbl ${lblCls}`,
+      }, d.r.symbol));
+    }
+
+    // Axis labels (exact metrics in researcher mode; calm qualitative direction in public mode)
+    svg.append(svgEl("text", {
+      x: (ML + PW / 2).toFixed(1), y: H - 6, "text-anchor": "middle", class: "bs-map-axis-lbl",
+    }, researcher ? "Operating profit / assets (%)" : "Higher profitability →"));
+    svg.append(svgEl("text", {
+      x: 13, y: (MT + PH / 2).toFixed(1), "text-anchor": "middle", class: "bs-map-axis-lbl",
+      transform: `rotate(-90 13 ${(MT + PH / 2).toFixed(1)})`,
+    }, researcher ? "3Y sales CAGR (%)" : "Faster expansion →"));
+
+    chartBox.replaceChildren(svg);
+    hideMapPopover();
+
+    // Legend caption (shapes + counts)
+    const bothCount = [...sets.p1].filter((s) => sets.p3.has(s)).length;
+    const p1Only = sets.p1.size - bothCount;
+    const p3Only = sets.p3.size - bothCount;
+    const legItem = (swatchCls, text) => {
+      const span = el("span", "bs-leg-item");
+      span.append(el("span", `bs-leg-swatch ${swatchCls}`), document.createTextNode(text));
+      return span;
+    };
+    const meta = lensMeta();
+    const ringLabel = `${meta[lens].short} Top 10 (ring)`;
+    if (researcher) {
+      caption.replaceChildren(
+        legItem("bs-leg-both", `P1 & P3 (${bothCount})`),
+        legItem("bs-leg-p1", `P1 only (${p1Only})`),
+        legItem("bs-leg-p3", `P3 only (${p3Only})`),
+        legItem("bs-leg-cur", ringLabel),
+        legItem("bs-leg-bg", `Other 6/6 (${bg.length})`),
+      );
+    } else {
+      caption.replaceChildren(
+        legItem("bs-leg-both", `Both (${bothCount})`),
+        legItem("bs-leg-p1", `Top earners (${p1Only})`),
+        legItem("bs-leg-p3", `Compounders (${p3Only})`),
+        legItem("bs-leg-cur", ringLabel),
+        legItem("bs-leg-bg", `Other passing (${bg.length})`),
+      );
+    }
+  }
+
+  function syncRowHover(symbol) {
+    const list = $("bs-lens-list");
+    if (!list || typeof list.querySelectorAll !== "function") return;
+    for (const tr of list.querySelectorAll("tbody tr[data-symbol]")) {
+      tr.classList.toggle("is-hot", Boolean(symbol && tr.dataset.symbol === symbol));
+    }
+  }
+
+  function renderLensPanel() {
+    if (!state.lenses) return;
+    const lens = state.lens;
+    const researcher = isResearcher();
+    const allMeta = lensMeta();
+    const meta = allMeta[lens] || allMeta.current;
+    for (const key of ["current", "p1", "p3"]) {
+      const btn = $(`bs-lens-${key}`);
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(key === lens));
+        btn.textContent = allMeta[key].btn;
+      }
+    }
+    $("bs-lens-title").textContent = meta.title;
+    $("bs-lens-rule").textContent = meta.rule;
+    $("bs-lens-desc").textContent = meta.desc;
+
+    const items = state.lenses.lists[lens] || [];
+    const sets = state.lenses.sets;
+    const showSales = researcher;
+    const showScore = researcher && lens === "p3";
+
+    const tbl = el("table", "bs-lens-tbl");
+    const thead = el("thead");
+    const htr = el("tr");
+    const heads = [
+      ["#", "bs-lens-rk"],
+      ["Ticker", ""],
+      ["Peer", ""],
+      [researcher ? "Prof/A" : "Profit / assets", "bs-num"],
+      ...(showSales ? [["3Y sales", "bs-num"]] : []),
+      ...(showScore ? [["Score", "bs-num"]] : []),
+    ];
+    for (const [label, cls] of heads) {
+      const th = el("th", cls, label);
+      th.scope = "col";
+      htr.append(th);
+    }
+    thead.append(htr);
+
+    const tbody = el("tbody");
+    items.forEach(({ row, score }, idx) => {
+      const tr = el("tr", row.symbol === state.active ? "on" : "");
+      tr.dataset.symbol = row.symbol;
+      const tdSym = el("td");
+      const btn = el("button", "bs-lens-btn", row.symbol);
+      btn.type = "button";
+      btn.dataset.symbol = row.symbol;
+      btn.setAttribute("aria-label", `Inspect ${row.symbol} six checks`);
+      tdSym.append(btn);
+      for (const [cls, label] of lensTagsFor(row.symbol, sets, lens, researcher)) {
+        tdSym.append(el("span", cls, label));
+      }
+      const peerTd = el("td", "bs-lens-peer");
+      const peerWrap = el("span", "bs-lens-peer-wrap");
+      peerWrap.append(el("span", "bs-lens-peer-name", industryName(row.industry)), el("span", "bs-lens-peer-rk", `#${row.rank}`));
+      peerTd.append(peerWrap);
+      const cells = [
+        el("td", "bs-lens-rk", idx + 1),
+        tdSym,
+        peerTd,
+        el("td", "bs-num", pct(row.profit0, 1)),
+      ];
+      if (showSales) cells.push(el("td", "bs-num", signedPct(row.sales_trend, 1)));
+      if (showScore) cells.push(el("td", "bs-num", (score * 100).toFixed(0)));
+      tr.append(...cells);
+      tr.addEventListener("click", () => choose(row.symbol, true));
+      tr.addEventListener("mouseenter", () => { state.hovered = row.symbol; syncMapHover(row.symbol); });
+      tr.addEventListener("mouseleave", () => { state.hovered = null; syncMapHover(null); });
+      tbody.append(tr);
+    });
+    tbl.append(thead, tbody);
+    $("bs-lens-list").replaceChildren(tbl);
+
+    // Live descriptive summary footer (plain English in mode 1, full stats in mode 0)
+    const curSet = sets[lens];
+    const others = ["current", "p1", "p3"].filter((k) => k !== lens);
+    if (researcher) {
+      const medP = medianOf(items.map((x) => x.row.profit0));
+      const medS = medianOf(items.map((x) => x.row.sales_trend));
+      const overlap = others.map((k) => `${[...curSet].filter((s) => sets[k].has(s)).length}/${items.length} in ${allMeta[k].short}`).join(" · ");
+      $("bs-lens-foot").textContent = `Median Prof/A ${pct(medP, 1)} · 3Y sales ${signedPct(medS, 1)} · Overlap: ${overlap}`;
+    } else {
+      const overlap = others.map((k) => `${[...curSet].filter((s) => sets[k].has(s)).length} of ${items.length} also in ${allMeta[k].short}`).join(" · ");
+      $("bs-lens-foot").textContent = `${overlap}. Click any row for filing checks.`;
+    }
+  }
+
+  function syncMapHover(symbol) {
+    const chart = $("bs-map-chart");
+    if (!chart || typeof chart.querySelectorAll !== "function") return;
+    for (const g of chart.querySelectorAll(".bs-map-dot-grp[data-symbol]")) {
+      const match = Boolean(symbol && g.getAttribute("data-symbol") === symbol);
+      if (match) g.setAttribute("data-hover", "1");
+      else if (typeof g.removeAttribute === "function") g.removeAttribute("data-hover");
+    }
+  }
+
+  function renderViz() {
+    const section = $("bs-viz");
+    if (!section) return;
+    if (!isV2(state.data) || !state.lenses || state.lenses.plotPool.length < 2) {
+      section.hidden = true;
+      return;
+    }
+    const researcher = isResearcher();
+    section.hidden = false;
+    $("bs-viz-title").textContent = researcher ? "All-pass frontier · Profit vs. 3Y sales" : "Standout businesses";
+    $("bs-viz-sub").textContent = researcher
+      ? `${state.lenses.plotPool.length.toLocaleString("en-US")} companies passing all six checks · 0% share price.`
+      : `${state.lenses.plotPool.length.toLocaleString("en-US")} companies passing all six checks — filing records only.`;
+    renderFrontierMap();
+    renderLensPanel();
+  }
+
+  function setLens(lens) {
+    if (!LENS_META_PUBLIC[lens]) return;
+    state.lens = lens;
+    renderViz();
+  }
+
   function choose(symbol, scroll) {
     state.active = symbol;
+    renderViz();
     renderBoard();
     renderDetail();
     if (scroll) $("bs-detail").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -301,11 +964,14 @@
 
   function syncVersionCopy(data) {
     const v2 = isV2(data);
+    const researcher = isResearcher();
     const infoTitle = v2 ? "What Business strength answers" : "What the past shows";
     const groupCount = data.counts?.industries;
-    $("bs-lead").textContent = v2
-      ? `Operating profit per dollar of assets within ${groupCount ? `${groupCount} peer groups` : "peer groups"}, plus six filing checks. Profile, not a forecast.`
-      : "Operating profit per dollar of assets within each industry, plus three filing checks. Profile, not a forecast.";
+    $("bs-lead").textContent = !researcher
+      ? "Which are the strongest operating machines in America?"
+      : (v2
+        ? `Operating profit per dollar of assets within ${groupCount ? `${groupCount} peer groups` : "peer groups"}, plus six filing checks. Profile, not a forecast.`
+        : "Operating profit per dollar of assets within each industry, plus three filing checks. Profile, not a forecast.");
     $("bs-info-title").textContent = infoTitle;
     $("bs-info-btn").setAttribute("aria-label", infoTitle);
     $("bs-board-title").textContent = v2 ? "Ranking within each peer group" : "Ranking within each industry";
@@ -323,6 +989,7 @@
   function render(data) {
     state.data = data;
     state.labels = new Map(data.industries.map((i) => [i.code, i.label]));
+    state.lenses = computeLenses(data);
     const v2 = isV2(data);
     syncVersionCopy(data);
     $("bs-week").textContent = `List of ${dayYear(data.list.as_of)}`;
@@ -339,6 +1006,7 @@
     select.value = state.industry;
     $("bs-status").hidden = true;
     $("bs-content").hidden = false;
+    renderViz();
     renderBoard();
     renderDetail();
   }
@@ -393,7 +1061,11 @@
 
   function wire() {
     wireInfoPopover();
-    $("bs-industry").addEventListener("change", (e) => { state.industry = e.target.value; state.limit = pageSize(); renderBoard(); });
+    for (const key of ["current", "p1", "p3"]) {
+      const btn = $(`bs-lens-${key}`);
+      if (btn) btn.addEventListener("click", () => setLens(key));
+    }
+    $("bs-industry").addEventListener("change", (e) => { state.industry = e.target.value; state.limit = pageSize(); renderViz(); renderBoard(); });
     $("bs-pass").addEventListener("change", (e) => { state.passOnly = e.target.checked; state.limit = pageSize(); renderBoard(); });
     $("bs-query").addEventListener("input", (e) => { state.query = e.target.value; state.limit = pageSize(); renderBoard(); });
     $("bs-more").addEventListener("click", () => {
@@ -423,7 +1095,10 @@
     }
   }
 
-  globalThis.TLBusinessStrength = { state, STATUS, checkFile, visibleRows, peersOf, dayYear, monthName, pct, mult, millions, render, fail };
+  globalThis.TLBusinessStrength = {
+    state, STATUS, checkFile, visibleRows, peersOf, pctMap, pickTopK, computeLenses, setLens,
+    dayYear, monthName, pct, mult, millions, render, fail,
+  };
   if (typeof document !== "undefined" && document.getElementById && document.getElementById("bs-content")) {
     wire();
     void start();
