@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"EZGO","data":{"volume":{"rows":{"EZGO":[51657,0.94,114.07,0.485,0.956,-0.0948,2.1019]}},"funds":{"rows":{"EZGO":[null,6,null,null,null,null,null,97972,86510,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"EZGO","data":{"volume":{"rows":{"EZGO":[58396,11.05,103.12,0.117,0.935,-0.0286,1.6874]}},"funds":{"rows":{"EZGO":[null,6,null,null,null,null,null,97972,86510,false,0,[],[]]},"manager_names":{}}}}

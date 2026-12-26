@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"RUBI","data":{"volume":{"rows":{"RUBI":[423198,90.35,37.34,0.001,0.002,33.5455,1.5367]}},"funds":{"rows":{"RUBI":[null,11,null,null,null,null,null,142275,152235,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"RUBI","data":{"volume":{"rows":{"RUBI":[431115,4.18,37.58,0.021,0.001,26.8571,0.248]}},"funds":{"rows":{"RUBI":[null,11,null,null,null,null,null,142275,152235,false,0,[],[]]},"manager_names":{}}}}

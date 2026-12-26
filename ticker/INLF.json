@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"INLF","data":{"volume":{"rows":{"INLF":[1585468,0.21,0.47,0.098,0.536,-0.1758,-0.6256]}},"funds":{"rows":{"INLF":[null,7,null,null,null,null,null,49938,203748,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"INLF","data":{"volume":{"rows":{"INLF":[1623310,0.04,0.39,0.0,0.484,-0.0786,-0.5801]}},"funds":{"rows":{"INLF":[null,7,null,null,null,null,null,49938,203748,false,0,[],[]]},"manager_names":{}}}}

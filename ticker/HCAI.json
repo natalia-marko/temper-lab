@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"HCAI","data":{"volume":{"rows":{"HCAI":[104829,90.0,30.86,0.646,0.747,-0.9422,-0.9414]}},"funds":{"rows":{"HCAI":[null,10,null,null,null,null,null,115454,61674,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"HCAI","data":{"volume":{"rows":{"HCAI":[104997,900.18,238.08,0.0,0.097,-0.9948,-0.9934]}},"funds":{"rows":{"HCAI":[null,10,null,null,null,null,null,115454,61674,false,0,[],[]]},"manager_names":{}}}}

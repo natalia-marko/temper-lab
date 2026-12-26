@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"JEM","data":{"volume":{"rows":{"JEM":[379906,13.19,32.55,0.734,0.712,-0.2442,-0.819]}},"funds":{"rows":{"JEM":[null,5,null,null,null,null,null,18393,66030,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"JEM","data":{"volume":{"rows":{"JEM":[29065,257.94,460.13,0.881,0.718,-0.1202,-0.849]}},"funds":{"rows":{"JEM":[null,5,null,null,null,null,null,18393,66030,false,0,[],[]]},"manager_names":{}}}}

@@ -1,1 +1,1 @@
-{"schema":"ticker-shards-1","build_id":"e1e5cc07325c8622","symbol":"ZCMD","data":{"volume":{"rows":{"ZCMD":[6174,39.89,113.98,0.0,0.435,-0.351,-0.9768]}},"funds":{"rows":{"ZCMD":[null,4,null,null,null,null,null,100119,86400,false,0,[],[]]},"manager_names":{}}}}
+{"schema":"ticker-shards-1","build_id":"23e4e5331c3f2e7e","symbol":"ZCMD","data":{"volume":{"rows":{"ZCMD":[2848,195.4,292.05,0.883,0.509,-0.1279,-0.9778]}},"funds":{"rows":{"ZCMD":[null,4,null,null,null,null,null,100119,86400,false,0,[],[]]},"manager_names":{}}}}
